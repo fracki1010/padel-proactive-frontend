@@ -43,6 +43,11 @@ export const UserModal = ({ isOpen, onClose, user, mode }: UserModalProps) => {
     initialPhone?.countryId || DEFAULT_PHONE_COUNTRY_ID,
   );
 
+  // Personal data is captured only on create; edit keeps the stored values untouched.
+  const [email, setEmail] = useState("");
+  const [birthDate, setBirthDate] = useState("");
+  const [gender, setGender] = useState("");
+
   const revealInput = useRevealInputOnFocus();
 
   const createUser = useCreateUser();
@@ -58,7 +63,19 @@ export const UserModal = ({ isOpen, onClose, user, mode }: UserModalProps) => {
         return;
       }
 
-      const data: { name: string; phoneNumber?: string } = { name: trimmedName };
+      const data: {
+        name: string;
+        phoneNumber?: string;
+        email?: string;
+        birthDate?: string | null;
+        gender?: string;
+      } = { name: trimmedName };
+
+      if (mode === "create") {
+        data.email = email.trim();
+        data.birthDate = birthDate || null;
+        data.gender = gender;
+      }
 
       // Verified clients have a phone verified via WhatsApp OTP; never resend
       // it so the backend phone-lock guard is not triggered.
@@ -109,11 +126,10 @@ export const UserModal = ({ isOpen, onClose, user, mode }: UserModalProps) => {
         <DrawerBody className="py-8 space-y-8 dark">
           <div className="max-w-2xl mx-auto space-y-6">
             <div className="space-y-2">
-              <label className="text-sm font-semibold text-on-surface-variant uppercase tracking-wider">
-                Nombre Completo
-              </label>
+              <span id="client-name-label" className="text-sm font-semibold text-on-surface-variant uppercase tracking-wider">Nombre Completo</span>
               <Input
                 placeholder="Ej: Juan Perez"
+                aria-labelledby="client-name-label"
                 value={name}
                 onValueChange={setName}
                 onFocus={revealInput}
@@ -125,9 +141,7 @@ export const UserModal = ({ isOpen, onClose, user, mode }: UserModalProps) => {
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-semibold text-on-surface-variant uppercase tracking-wider">
-                Teléfono
-              </label>
+              <span id="client-phone-label" className="text-sm font-semibold text-on-surface-variant uppercase tracking-wider">Teléfono</span>
               <div className="flex gap-3">
                 <Select
                   label="País"
@@ -150,6 +164,7 @@ export const UserModal = ({ isOpen, onClose, user, mode }: UserModalProps) => {
                 </Select>
                 <Input
                   placeholder="Ej: 351..."
+                  aria-labelledby="client-phone-label"
                   value={phoneLocal}
                   onValueChange={(value) => setPhoneLocal(value.replace(/\D/g, ""))}
                   onFocus={revealInput}
@@ -167,6 +182,58 @@ export const UserModal = ({ isOpen, onClose, user, mode }: UserModalProps) => {
                 </p>
               )}
             </div>
+
+            {mode === "create" && (
+              <>
+                <div className="space-y-2">
+                  <span id="client-email-label" className="text-sm font-semibold text-on-surface-variant uppercase tracking-wider">Email</span>
+                  <Input
+                    type="email"
+                    placeholder="Ej: juan@mail.com"
+                    aria-labelledby="client-email-label"
+                    value={email}
+                    onValueChange={setEmail}
+                    onFocus={revealInput}
+                    variant="bordered"
+                    size="lg"
+                    classNames={fieldInputClassNames.lg}
+                    className="dark"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <span id="client-birth-label" className="text-sm font-semibold text-on-surface-variant uppercase tracking-wider">Fecha de nacimiento</span>
+                  <Input
+                    type="date"
+                    aria-labelledby="client-birth-label"
+                    value={birthDate}
+                    onValueChange={setBirthDate}
+                    onFocus={revealInput}
+                    variant="bordered"
+                    size="lg"
+                    classNames={fieldInputClassNames.lg}
+                    className="dark"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <span id="client-gender-label" className="text-sm font-semibold text-on-surface-variant uppercase tracking-wider">Género</span>
+                  <Select
+                    aria-labelledby="client-gender-label"
+                    placeholder="Sin especificar"
+                    selectedKeys={gender ? [gender] : []}
+                    onSelectionChange={(keys) => setGender(Array.from(keys)[0] as string)}
+                    variant="bordered"
+                    size="lg"
+                    classNames={fieldSelectClassNames.lg}
+                  >
+                    <SelectItem key="femenino">Femenino</SelectItem>
+                    <SelectItem key="masculino">Masculino</SelectItem>
+                    <SelectItem key="otro">Otro</SelectItem>
+                  </Select>
+                </div>
+              </>
+            )}
           </div>
         </DrawerBody>
         <DrawerFooter className="border-t border-black/5 dark:border-white/5 pt-4">
