@@ -25,7 +25,8 @@ export type TournamentTabKey =
   | "parejas"
   | "llaves"
   | "programacion"
-  | "resultados";
+  | "resultados"
+  | "ranking";
 
 export const TOURNAMENT_TABS: { key: TournamentTabKey; label: string }[] = [
   { key: "resumen", label: "Resumen" },
@@ -34,6 +35,7 @@ export const TOURNAMENT_TABS: { key: TournamentTabKey; label: string }[] = [
   { key: "llaves", label: "Llaves" },
   { key: "programacion", label: "Programación" },
   { key: "resultados", label: "Resultados" },
+  { key: "ranking", label: "Ranking" },
 ];
 
 // Tabs that render team names/rosters. Resumen and Categorías do not.

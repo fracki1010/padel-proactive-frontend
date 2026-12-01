@@ -75,6 +75,22 @@ export interface TournamentMatch {
 
 export interface BracketRound { round: number; matches: TournamentMatch[] }
 export interface TournamentBracket { bracketSize: number | null; rounds: BracketRound[] }
+
+export interface RankingRecord { won: number; lost: number }
+
+export interface RankingRow {
+  rank: number;
+  played: number;
+  won: number;
+  lost: number;
+  points: number;
+  opponents: Record<string, RankingRecord>;
+}
+
+export interface PairRankingRow extends RankingRow { teamId: string; name: string }
+export interface PlayerRankingRow extends RankingRow { userId: string; name: string }
+
+export interface CategoryRanking { pairs: PairRankingRow[]; players: PlayerRankingRow[] }
 // The backend normalizes `champion` to a team id or null. Older responses may
 // still return the populated team object, so keep both shapes tolerated.
 export type ChampionRef = string | { _id?: string | null } | null;
@@ -182,6 +198,9 @@ export const tournamentService = {
 
   getBracket: async (tournamentId: string, categoryId: string): Promise<TournamentBracket> =>
     unwrap(await api.get(`/tournaments/${tournamentId}/categories/${categoryId}/bracket`)),
+
+  getRanking: async (tournamentId: string, categoryId: string): Promise<CategoryRanking> =>
+    unwrap(await api.get(`/tournaments/${tournamentId}/categories/${categoryId}/ranking`)),
 
   generateBracket: async (tournamentId: string, categoryId: string): Promise<GenerateBracketResponse> =>
     unwrap(await api.post(`/tournaments/${tournamentId}/categories/${categoryId}/bracket`, {})),

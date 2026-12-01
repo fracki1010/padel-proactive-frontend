@@ -13,6 +13,7 @@ import type {
   TournamentCategory, TournamentConflict,
 } from "../../../services/tournamentService";
 import { BracketView } from "../components/BracketView";
+import { CategoryRanking } from "../components/CategoryRanking";
 import { CategoryList } from "../components/CategoryList";
 import { MatchList } from "../components/MatchList";
 import { TeamList } from "../components/TeamList";
@@ -242,6 +243,11 @@ export const TournamentDetail = ({ tournamentId }: TournamentDetailProps) => {
                     category={activeCategory} teams={teams}
                   />
                 )}
+              </div>
+            ) : tab.key === "ranking" ? (
+              <div className="pt-2 space-y-4">
+                <CategoryPicker categories={categories} categoryId={activeCategoryId} onChange={setSelectedCategoryId} />
+                {activeCategoryId && <CategoryRanking tournamentId={tournamentId} categoryId={activeCategoryId} />}
               </div>
             ) : tab.key === "resultados" ? (
               <div className="pt-2 space-y-4">
