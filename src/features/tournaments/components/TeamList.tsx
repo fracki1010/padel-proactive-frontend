@@ -1,48 +1,54 @@
 import {
   addToast, Button, Chip, Input, Modal, ModalBody, ModalContent, ModalFooter, ModalHeader,
-  Select, SelectItem, Spinner,
+  Spinner,
 } from "@heroui/react";
 import { Pencil, Plus, Trash2, UserMinus } from "lucide-react";
 import { useState } from "react";
 
-import { fieldInputClassNames, fieldSelectClassNames } from "../../../components/ui/fieldStyles";
+import { fieldInputClassNames } from "../../../components/ui/fieldStyles";
 import { useConfirm } from "../../../hooks/useConfirm";
-import { useUsers } from "../../../hooks/useData";
 import { getErrorMessage } from "../../../services/apiError";
 import type { TeamPayload, TournamentTeam } from "../../../services/tournamentService";
 import type { User } from "../../../types";
+import { ClientPickerDrawer } from "../../fixed-bookings/components/ClientPickerDrawer";
 import { useCreateTeam, useDeleteTeam, useTeams, useUpdateTeam, useWithdrawTeam } from "../hooks/useTournaments";
 
 type TeamListProps = { tournamentId: string; categoryId: string; categoryName: string; maxTeams?: number | null };
 type TeamFormModalProps = { isOpen: boolean; onClose: () => void; tournamentId: string; categoryId: string; editing: TournamentTeam | null };
-type PlayerFieldsProps = { idPrefix: string; label: string; name: string; phone: string; userId: string; users: User[]; onNameChange: (value: string) => void; onPhoneChange: (value: string) => void; onUserChange: (value: string) => void };
+type PlayerFieldsProps = {
+  idPrefix: string; label: string; name: string; phone: string; linked: boolean;
+  onNameChange: (value: string) => void; onPhoneChange: (value: string) => void;
+  onPickClient: () => void; onUnlink: () => void;
+};
+type PlayerSlot = 1 | 2;
 
 const labelClass = "text-sm font-semibold text-on-surface-variant uppercase tracking-wider";
 
-const PlayerFields = ({ idPrefix, label, name, phone, userId, users, onNameChange, onPhoneChange, onUserChange }: PlayerFieldsProps) => (
+// A linked player's name and phone come from the client, so they are read-only
+// (spec R1). Unlinking clears the phone too, so the phone rule does not relink.
+const PlayerFields = ({ idPrefix, label, name, phone, linked, onNameChange, onPhoneChange, onPickClient, onUnlink }: PlayerFieldsProps) => (
   <div className="space-y-3 rounded-md border border-black/5 dark:border-white/5 bg-black/5 dark:bg-white/5 p-3">
-    <p className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">{label}</p>
-    <div className="space-y-2"><label htmlFor={`${idPrefix}-name`} className={labelClass}>Nombre</label>
-      <Input id={`${idPrefix}-name`} value={name} onValueChange={onNameChange} placeholder="Nombre y apellido" variant="bordered" size="lg" classNames={fieldInputClassNames.lg} /></div>
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <div className="space-y-2"><label htmlFor={`${idPrefix}-phone`} className={labelClass}>Teléfono</label>
-        <Input id={`${idPrefix}-phone`} value={phone} onValueChange={onPhoneChange} placeholder="Opcional" variant="bordered" size="lg" classNames={fieldInputClassNames.lg} /></div>
-      <div className="space-y-2"><label id={`${idPrefix}-client-label`} className={labelClass}>Cliente</label>
-        <Select
-          aria-labelledby={`${idPrefix}-client-label`}
-          items={[{ _id: "none", name: "Sin vincular" }, ...users]}
-          selectedKeys={userId ? [userId] : []}
-          placeholder="Sin vincular"
-          onSelectionChange={(keys) => { const [key] = Array.from(keys); onUserChange(key && key !== "none" ? String(key) : ""); }}
-          variant="bordered" size="lg" classNames={fieldSelectClassNames.lg}
-        >{(item) => <SelectItem key={item._id}>{item.name}</SelectItem>}</Select>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <p className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">{label}</p>
+      <div className="flex items-center gap-2">
+        {linked ? (
+          <>
+            <Chip size="sm" variant="flat" color="success" className="font-bold">Cliente vinculado</Chip>
+            <Button size="sm" variant="flat" onPress={onUnlink} className="font-bold">Desvincular</Button>
+          </>
+        ) : (
+          <Button size="sm" variant="flat" onPress={onPickClient} className="font-bold">Buscar cliente</Button>
+        )}
       </div>
     </div>
+    <div className="space-y-2"><label htmlFor={`${idPrefix}-name`} className={labelClass}>Nombre</label>
+      <Input id={`${idPrefix}-name`} value={name} onValueChange={onNameChange} isReadOnly={linked} placeholder="Nombre y apellido" variant="bordered" size="lg" classNames={fieldInputClassNames.lg} /></div>
+    <div className="space-y-2"><label htmlFor={`${idPrefix}-phone`} className={labelClass}>Teléfono</label>
+      <Input id={`${idPrefix}-phone`} value={phone} onValueChange={onPhoneChange} isReadOnly={linked} placeholder="Opcional" variant="bordered" size="lg" classNames={fieldInputClassNames.lg} /></div>
   </div>
 );
 
 const TeamFormModal = ({ isOpen, onClose, tournamentId, categoryId, editing }: TeamFormModalProps) => {
-  const { data: usersData } = useUsers();
   const createTeam = useCreateTeam(tournamentId, categoryId);
   const updateTeam = useUpdateTeam(tournamentId, categoryId);
   // Parent remounts the modal on open/edit changes, so props seed the state.
@@ -53,8 +59,30 @@ const TeamFormModal = ({ isOpen, onClose, tournamentId, categoryId, editing }: T
   const [player2Phone, setPlayer2Phone] = useState(editing?.player2Phone ?? "");
   const [player2UserId, setPlayer2UserId] = useState(editing?.player2UserId ?? "");
   const [seed, setSeed] = useState(editing?.seed != null ? String(editing.seed) : "");
-  const users = (usersData?.data ?? []) as User[];
+  const [pickerSlot, setPickerSlot] = useState<PlayerSlot | null>(null);
   const isSaving = createTeam.isPending || updateTeam.isPending;
+
+  const linkPlayer = (slot: PlayerSlot, user: User) => {
+    if (slot === 1) {
+      setPlayer1UserId(user._id);
+      setPlayer1Name(user.name);
+      setPlayer1Phone(user.phoneNumber ?? "");
+    } else {
+      setPlayer2UserId(user._id);
+      setPlayer2Name(user.name);
+      setPlayer2Phone(user.phoneNumber ?? "");
+    }
+  };
+
+  const unlinkPlayer = (slot: PlayerSlot) => {
+    if (slot === 1) {
+      setPlayer1UserId("");
+      setPlayer1Phone("");
+    } else {
+      setPlayer2UserId("");
+      setPlayer2Phone("");
+    }
+  };
 
   const handleSubmit = async () => {
     if (!player1Name.trim() || !player2Name.trim()) {
@@ -90,32 +118,41 @@ const TeamFormModal = ({ isOpen, onClose, tournamentId, categoryId, editing }: T
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="2xl" backdrop="blur" className="bg-surface-container-high text-foreground dark">
-      <ModalContent>
-        <ModalHeader className="flex flex-col gap-1">
-          <h2 className="text-xl font-black">{editing ? "Editar pareja" : "Nueva pareja"}</h2>
-          <p className="text-sm font-normal text-on-surface-variant">Cargá los dos jugadores. El cliente y el teléfono son opcionales.</p>
-        </ModalHeader>
-        <ModalBody className="space-y-4">
-          <PlayerFields
-            idPrefix="player1" label="Jugador 1" name={player1Name} phone={player1Phone} userId={player1UserId} users={users}
-            onNameChange={setPlayer1Name} onPhoneChange={setPlayer1Phone} onUserChange={setPlayer1UserId}
-          />
-          <PlayerFields
-            idPrefix="player2" label="Jugador 2" name={player2Name} phone={player2Phone} userId={player2UserId} users={users}
-            onNameChange={setPlayer2Name} onPhoneChange={setPlayer2Phone} onUserChange={setPlayer2UserId}
-          />
-          <div className="space-y-2"><label htmlFor="team-seed" className={labelClass}>Semilla</label>
-            <Input id="team-seed" type="number" min={1} value={seed} onValueChange={setSeed} placeholder="Opcional" variant="bordered" size="lg" classNames={fieldInputClassNames.lg} /></div>
-        </ModalBody>
-        <ModalFooter>
-          <Button variant="light" onPress={onClose} isDisabled={isSaving}>Cancelar</Button>
-          <Button color="primary" onPress={handleSubmit} isLoading={isSaving} className="font-black">
-            {editing ? "Guardar cambios" : "Registrar pareja"}
-          </Button>
-        </ModalFooter>
-      </ModalContent>
-    </Modal>
+    <>
+      <Modal isOpen={isOpen} onClose={onClose} size="2xl" backdrop="blur" className="bg-surface-container-high text-foreground dark">
+        <ModalContent>
+          <ModalHeader className="flex flex-col gap-1">
+            <h2 className="text-xl font-black">{editing ? "Editar pareja" : "Nueva pareja"}</h2>
+            <p className="text-sm font-normal text-on-surface-variant">Cargá los dos jugadores. El cliente y el teléfono son opcionales.</p>
+          </ModalHeader>
+          <ModalBody className="space-y-4">
+            <PlayerFields
+              idPrefix="player1" label="Jugador 1" name={player1Name} phone={player1Phone} linked={Boolean(player1UserId)}
+              onNameChange={setPlayer1Name} onPhoneChange={setPlayer1Phone}
+              onPickClient={() => setPickerSlot(1)} onUnlink={() => unlinkPlayer(1)}
+            />
+            <PlayerFields
+              idPrefix="player2" label="Jugador 2" name={player2Name} phone={player2Phone} linked={Boolean(player2UserId)}
+              onNameChange={setPlayer2Name} onPhoneChange={setPlayer2Phone}
+              onPickClient={() => setPickerSlot(2)} onUnlink={() => unlinkPlayer(2)}
+            />
+            <div className="space-y-2"><label htmlFor="team-seed" className={labelClass}>Semilla</label>
+              <Input id="team-seed" type="number" min={1} value={seed} onValueChange={setSeed} placeholder="Opcional" variant="bordered" size="lg" classNames={fieldInputClassNames.lg} /></div>
+          </ModalBody>
+          <ModalFooter>
+            <Button variant="light" onPress={onClose} isDisabled={isSaving}>Cancelar</Button>
+            <Button color="primary" onPress={handleSubmit} isLoading={isSaving} className="font-black">
+              {editing ? "Guardar cambios" : "Registrar pareja"}
+            </Button>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
+      <ClientPickerDrawer
+        isOpen={pickerSlot !== null}
+        onClose={() => setPickerSlot(null)}
+        onSelectClient={(user) => { if (pickerSlot !== null) linkPlayer(pickerSlot, user); }}
+      />
+    </>
   );
 };
 
