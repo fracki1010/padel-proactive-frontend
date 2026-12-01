@@ -186,7 +186,11 @@ export const PublicTournamentPage = () => {
 
   return (
     <div className="min-h-screen bg-background text-foreground font-sans">
-      <div className="mx-auto flex min-h-screen w-full max-w-md flex-col px-4 pb-10 pt-5">
+      <div
+        className={`mx-auto flex min-h-screen w-full flex-col px-4 pb-10 pt-5 ${
+          tab === "llaves" ? "max-w-md lg:max-w-4xl" : "max-w-md"
+        }`}
+      >
         <Link
           to={`/reservar/${slug}/torneos`}
           className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-on-surface-variant"
