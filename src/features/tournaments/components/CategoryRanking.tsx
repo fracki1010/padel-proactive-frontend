@@ -12,10 +12,12 @@ type RankingRowWithName = RankingRow & { name: string };
 
 const RankingTable = <T extends RankingRowWithName>({
   caption,
+  emptyMessage,
   rows,
   idOf,
 }: {
   caption: string;
+  emptyMessage: string;
   rows: T[];
   idOf: (row: T) => string;
 }) => {
@@ -26,7 +28,7 @@ const RankingTable = <T extends RankingRowWithName>({
   };
 
   if (rows.length === 0) {
-    return <p className="text-sm text-on-surface-variant">Todavía no hay partidos jugados para {caption.toLowerCase()}.</p>;
+    return <p className="text-sm text-on-surface-variant">{emptyMessage}</p>;
   }
 
   return (
@@ -90,12 +92,12 @@ export const CategoryRanking = ({ tournamentId, categoryId }: CategoryRankingPro
     <div className="space-y-8">
       <section className="space-y-3">
         <h3 className="text-sm font-black uppercase tracking-wider text-on-surface-variant">Parejas</h3>
-        <RankingTable caption="Ranking de parejas" rows={data.pairs} idOf={(row) => row.teamId} />
+        <RankingTable caption="Ranking de parejas" emptyMessage="Todavía no hay partidos jugados en esta categoría." rows={data.pairs} idOf={(row) => row.teamId} />
       </section>
       <section className="space-y-3">
         <h3 className="text-sm font-black uppercase tracking-wider text-on-surface-variant">Jugadores</h3>
         <p className="text-xs text-on-surface-variant">Solo aparecen los jugadores vinculados a un cliente del club.</p>
-        <RankingTable caption="Ranking de jugadores" rows={data.players} idOf={(row) => row.userId} />
+        <RankingTable caption="Ranking de jugadores" emptyMessage="Todavía no hay jugadores vinculados con partidos jugados." rows={data.players} idOf={(row) => row.userId} />
       </section>
     </div>
   );
