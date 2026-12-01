@@ -1,15 +1,16 @@
 #!/bin/sh
-# gitleaks pre-commit hook — block commits containing secrets.
-# Warns (does not block) when the gitleaks binary is not installed.
+# Automatic quality gate (constitution Q1, Q3, S2): secret scan, lint on staged files.
+# Blocks the commit on failure. Legacy files with errors block only when you stage them.
 
 if ! command -v gitleaks >/dev/null 2>&1; then
   echo "gitleaks: warning: gitleaks not installed - skipping staged secret scan" >&2
-  exit 0
-fi
-
-if ! gitleaks protect --staged --redact; then
+elif ! gitleaks protect --staged --redact; then
   echo "gitleaks: ERROR: secrets detected in staged changes - commit blocked" >&2
   exit 1
 fi
 
+files=$(git diff --cached --name-only --diff-filter=ACM -- '*.ts' '*.tsx')
+if [ -n "$files" ]; then
+  npx eslint $files || { echo "gate: lint failed on staged files - commit blocked" >&2; exit 1; }
+fi
 exit 0
