@@ -5,7 +5,9 @@ import {
   Avatar,
   Badge,
 } from "@heroui/react";
-import { Bell, HelpCircle } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Bell, HelpCircle, Trophy } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
 import { getAvatarColor, getInitials } from "../utils/avatarUtils";
 
 interface NavbarProps {
@@ -25,6 +27,10 @@ export const Navbar = ({
   avatarName = "Admin PADEXA",
   avatarSrc,
 }: NavbarProps) => {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  // Same rule as App's canManageTournaments: company admins only.
+  const canManageTournaments = Boolean(user?.companyId) && user?.role === "admin";
   const initials = getInitials(avatarName);
 
   return (
@@ -53,6 +59,18 @@ export const Navbar = ({
         >
           <HelpCircle size={18} />
         </Button>
+        {canManageTournaments && (
+          <Button
+            isIconOnly
+            variant="flat"
+            aria-label="Torneos"
+            className="bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-primary)] w-11 h-11"
+            radius="full"
+            onPress={() => navigate("/torneos")}
+          >
+            <Trophy size={20} />
+          </Button>
+        )}
         <Badge
           color="danger"
           content={notificationCount}

@@ -1,9 +1,10 @@
 import { Button } from "@heroui/react";
-import { LayoutGrid, Calendar, Users, CalendarClock, Plus, Trophy } from "lucide-react";
+import { LayoutGrid, Calendar, Users, CalendarClock, Plus } from "lucide-react";
 import { cn } from "@heroui/react";
 
 interface BottomNavProps {
   activeTab?: string;
+  // Still passed by App; tournaments now live in the header, so it is unused here.
   canManageTournaments?: boolean;
   isKeyboardOpen?: boolean;
   onTabChange?: (tab: string) => void;
@@ -11,7 +12,6 @@ interface BottomNavProps {
 
 export const BottomNav = ({
   activeTab = "panel",
-  canManageTournaments = false,
   isKeyboardOpen = false,
   onTabChange,
 }: BottomNavProps) => {
@@ -20,20 +20,13 @@ export const BottomNav = ({
     label?: string;
     icon?: typeof LayoutGrid;
     isFab?: boolean;
-    requiresManager?: boolean;
   }[] = [
     { id: "panel", label: "Panel", icon: LayoutGrid },
     { id: "reservas", label: "Reservas", icon: Calendar },
     { id: "fab", isFab: true },
     { id: "turnos-fijos", label: "Turnos fijos", icon: CalendarClock },
     { id: "clientes", label: "Clientes", icon: Users },
-    {
-      id: "torneos",
-      label: "Torneos",
-      icon: Trophy,
-      requiresManager: true,
-    },
-  ].filter((tab) => !tab.requiresManager || canManageTournaments);
+  ];
 
   return (
     <nav
