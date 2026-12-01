@@ -1,0 +1,280 @@
+import { Chip, Spinner } from "@heroui/react";
+import { ArrowLeft, CalendarDays, Clock, MapPin } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+
+import {
+  usePublicTournament,
+  type PublicCategory,
+  type PublicMatch,
+  type PublicScheduledMatch,
+} from "./api";
+
+type Tab = "llaves" | "programacion";
+
+const roundLabel = (round: number, totalRounds: number) =>
+  round === totalRounds ? "Final" : round === totalRounds - 1 ? "Semifinal" : `Ronda ${round}`;
+
+const formatDate = (value: string) => {
+  const [year, month, day] = value.slice(0, 10).split("-");
+  const date = new Date(Number(year), Number(month) - 1, Number(day));
+  return date.toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
+};
+
+const MatchBox = ({
+  match,
+  teamNames,
+}: {
+  match: PublicMatch;
+  teamNames: Map<string, string>;
+}) => {
+  const nameOf = (id: string | null) => (id ? teamNames.get(id) ?? "Por definir" : "Por definir");
+  const played = match.status === "played";
+  const rows = [
+    { id: match.teamA, score: match.scoreA },
+    { id: match.teamB, score: match.scoreB },
+  ];
+  return (
+    <div className="w-56 shrink-0 overflow-hidden rounded-2xl bg-surface-container">
+      {rows.map((row, index) => {
+        const isWinner = played && match.winner !== null && row.id === match.winner;
+        return (
+          <div
+            key={index}
+            className={`flex items-center justify-between gap-2 px-3 py-2.5 text-sm ${
+              index === 0 ? "border-b border-outline-variant" : ""
+            } ${isWinner ? "bg-primary/10" : ""}`}
+          >
+            <span className={`truncate ${isWinner ? "font-black text-primary" : row.id ? "text-foreground" : "text-outline"}`}>
+              {nameOf(row.id)}
+            </span>
+            {played && (
+              <span className={`shrink-0 font-black tabular-nums ${isWinner ? "text-primary" : "text-on-surface-variant"}`}>
+                {row.score ?? "-"}
+              </span>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
+const BracketPanel = ({ category }: { category: PublicCategory }) => {
+  const teamNames = useMemo(
+    () => new Map(category.teams.map((team) => [team._id, team.name])),
+    [category.teams],
+  );
+  const rounds = category.bracket.rounds;
+  const totalRounds = rounds.length;
+
+  if (totalRounds === 0) {
+    return (
+      <div className="rounded-2xl border border-dashed border-outline-variant p-8 text-center">
+        <p className="font-bold">La llave todavía no está publicada</p>
+        <p className="mt-1 text-sm text-on-surface-variant">Cuando se sortee, vas a verla acá.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="-mx-4 overflow-x-auto px-4 pb-2">
+      <div className="flex gap-6">
+        {rounds.map((round) => (
+          <div key={round.round} className="flex flex-col gap-3">
+            <p className="text-xs font-semibold uppercase tracking-widest text-primary">
+              {roundLabel(round.round, totalRounds)}
+            </p>
+            <div className="flex flex-1 flex-col justify-around gap-3">
+              {round.matches.map((match) => (
+                <MatchBox key={match._id} match={match} teamNames={teamNames} />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const ScheduleList = ({ schedule }: { schedule: PublicScheduledMatch[] }) => {
+  if (schedule.length === 0) {
+    return (
+      <div className="rounded-2xl border border-dashed border-outline-variant p-8 text-center">
+        <p className="font-bold">Todavía no hay partidos programados</p>
+        <p className="mt-1 text-sm text-on-surface-variant">Los horarios se publican cuando se asignan las canchas.</p>
+      </div>
+    );
+  }
+
+  const byDate = new Map<string, PublicScheduledMatch[]>();
+  for (const match of schedule) {
+    if (!byDate.has(match.date)) byDate.set(match.date, []);
+    byDate.get(match.date)?.push(match);
+  }
+
+  return (
+    <div className="space-y-6">
+      {[...byDate.entries()].map(([date, matches]) => (
+        <section key={date}>
+          <h3 className="mb-2.5 text-sm font-bold capitalize text-on-surface-variant">{formatDate(date)}</h3>
+          <ul className="space-y-2">
+            {matches.map((match) => {
+              const played = match.status === "played";
+              return (
+                <li key={match._id} className="rounded-2xl bg-surface-container p-3.5">
+                  <div className="mb-2 flex items-center justify-between gap-2 text-xs text-on-surface-variant">
+                    <span className="flex items-center gap-1.5 font-semibold tabular-nums">
+                      <Clock size={13} aria-hidden="true" />
+                      {match.startTime} - {match.endTime}
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <MapPin size={13} aria-hidden="true" />
+                      {match.court}
+                    </span>
+                  </div>
+                  <p className="text-sm font-bold text-foreground">
+                    {match.teamA} <span className="font-normal text-outline">vs</span> {match.teamB}
+                  </p>
+                  <div className="mt-2 flex items-center justify-between">
+                    <span className="text-xs text-on-surface-variant">{match.category}</span>
+                    {played ? (
+                      <Chip size="sm" variant="flat" color="success">
+                        {match.scoreA} - {match.scoreB}
+                      </Chip>
+                    ) : (
+                      <Chip size="sm" variant="flat">Por jugar</Chip>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+};
+
+export const PublicTournamentPage = () => {
+  const { slug, id } = useParams<{ slug: string; id: string }>();
+  const { data, isLoading, isError } = usePublicTournament(slug, id);
+  const [tab, setTab] = useState<Tab>("llaves");
+  const [categoryId, setCategoryId] = useState<string | null>(null);
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <Spinner color="primary" />
+      </div>
+    );
+  }
+
+  if (isError || !data) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background p-6 text-center text-foreground">
+        <p className="font-bold">No encontramos este torneo.</p>
+        <Link to={`/reservar/${slug}/torneos`} className="text-sm font-semibold text-primary">
+          Volver a torneos
+        </Link>
+      </div>
+    );
+  }
+
+  const { tournament, categories, schedule } = data;
+  const activeCategory = categories.find((category) => category._id === categoryId) ?? categories[0];
+
+  return (
+    <div className="min-h-screen bg-background text-foreground font-sans">
+      <div className="mx-auto flex min-h-screen w-full max-w-md flex-col px-4 pb-10 pt-5">
+        <Link
+          to={`/reservar/${slug}/torneos`}
+          className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-on-surface-variant"
+        >
+          <ArrowLeft size={16} aria-hidden="true" /> Torneos
+        </Link>
+
+        <header className="mb-5">
+          <div className="flex items-start justify-between gap-3">
+            <h1 className="text-3xl font-black leading-tight tracking-tight">{tournament.name}</h1>
+            <Chip size="sm" variant="flat" color={tournament.status === "in_progress" ? "primary" : "success"}>
+              {tournament.status === "in_progress" ? "En curso" : "Finalizado"}
+            </Chip>
+          </div>
+          <p className="mt-2 flex items-center gap-1.5 text-sm text-on-surface-variant">
+            <CalendarDays size={14} aria-hidden="true" />
+            {tournament.startDate.slice(0, 10).split("-").reverse().join("/")}
+            {tournament.endDate.slice(0, 10) !== tournament.startDate.slice(0, 10) &&
+              ` → ${tournament.endDate.slice(0, 10).split("-").reverse().join("/")}`}
+          </p>
+          {tournament.courts.length > 0 && (
+            <p className="mt-1 flex items-center gap-1.5 text-sm text-on-surface-variant">
+              <MapPin size={14} aria-hidden="true" />
+              {tournament.courts.join(", ")}
+            </p>
+          )}
+        </header>
+
+        <div role="tablist" aria-label="Secciones del torneo" className="mb-5 grid grid-cols-2 rounded-2xl bg-surface-container p-1">
+          {(["llaves", "programacion"] as Tab[]).map((key) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={tab === key}
+              onClick={() => setTab(key)}
+              className={`rounded-xl py-2.5 text-sm font-bold transition-colors ${
+                tab === key ? "bg-primary text-on-primary" : "text-on-surface-variant"
+              }`}
+            >
+              {key === "llaves" ? "Llaves" : "Programación"}
+            </button>
+          ))}
+        </div>
+
+        {tab === "llaves" && (
+          <>
+            {categories.length > 1 && (
+              <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1">
+                {categories.map((category) => (
+                  <button
+                    key={category._id}
+                    type="button"
+                    onClick={() => setCategoryId(category._id)}
+                    aria-pressed={activeCategory?._id === category._id}
+                    className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-semibold ${
+                      activeCategory?._id === category._id
+                        ? "bg-primary text-on-primary"
+                        : "bg-surface-container text-on-surface-variant"
+                    }`}
+                  >
+                    {category.name}
+                  </button>
+                ))}
+              </div>
+            )}
+            {categories.length === 0 ? (
+              <p className="text-sm text-on-surface-variant">Este torneo todavía no tiene categorías.</p>
+            ) : (
+              activeCategory && (
+                <>
+                  <h2 className="mb-3 text-lg font-black">{activeCategory.name}</h2>
+                  <BracketPanel category={activeCategory} />
+                </>
+              )
+            )}
+          </>
+        )}
+
+        {tab === "programacion" && (
+          <>
+            {categories.length > 1 && (
+              <p className="mb-3 text-xs text-on-surface-variant">Mostrando todas las categorías.</p>
+            )}
+            <ScheduleList schedule={schedule} />
+          </>
+        )}
+      </div>
+    </div>
+  );
+};

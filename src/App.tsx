@@ -9,12 +9,16 @@ import { GlobalActionOverlay } from "./components/GlobalActionOverlay";
 import { Navbar } from "./components/Navbar";
 import { PwaManager } from "./components/PwaManager";
 import { useAuth } from "./context/AuthContext";
+import type { Booking } from "./types";
 import { AppMainContent } from "./features/app-shell/components/AppMainContent";
 import { BookingDetailDrawer } from "./features/app-shell/components/BookingDetailDrawer";
 import { NotificationsDrawer } from "./features/app-shell/components/NotificationsDrawer";
 import { Login } from "./features/auth/page/Login";
 import { SuperAdminSetup } from "./features/super-admin/page/SuperAdminSetup";
 import { BookingPortalPage } from "./features/public/BookingPortalPage";
+import { PublicRankingPage } from "./features/publicTournaments/PublicRankingPage";
+import { PublicTournamentPage } from "./features/publicTournaments/PublicTournamentPage";
+import { PublicTournamentsPage } from "./features/publicTournaments/PublicTournamentsPage";
 import {
   useAdmins,
   useBookings,
@@ -106,6 +110,13 @@ const getScreenTitle = (activeTab: string, isCreating: boolean) => {
   }
 };
 
+type NotificationBookingRef = {
+  bookingId?: unknown;
+  booking?: { _id?: unknown } | null;
+  data?: { bookingId?: unknown } | null;
+  metadata?: { bookingId?: unknown } | null;
+};
+
 export default function App() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -116,7 +127,7 @@ export default function App() {
   const [selectedCourt, setSelectedCourt] = useState(() =>
     readStoredString(APP_SELECTED_COURT_KEY, "all"),
   );
-  const [selectedBooking, setSelectedBooking] = useState<any>(null);
+  const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [isSuspendingBooking, setIsSuspendingBooking] = useState(false);
   const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
   const isDesktop = useIsDesktop();
@@ -176,11 +187,11 @@ export default function App() {
     onOpenChange: onNotifOpenChange,
   } = useDisclosure();
 
-  const bookings = bookingsData?.data || [];
+  const bookings = useMemo(() => bookingsData?.data || [], [bookingsData]);
   const courts = courtsData?.data || [];
   const companies = companiesData?.data || [];
   const admins = adminsData?.data || [];
-  const tenantAdmins = admins.filter((admin: any) => admin.role !== "super_admin");
+  const tenantAdmins = admins.filter((admin: { role?: string }) => admin.role !== "super_admin");
   const needsSuperAdminSetup =
     isAuthenticated &&
     isSuperAdmin &&
@@ -191,10 +202,10 @@ export default function App() {
   const unreadCount = useMemo(() => {
     if (!notificationsData?.data || !Array.isArray(notificationsData.data)) return 0;
 
-    return notificationsData.data.filter((notification: any) => !notification.isRead).length;
+    return notificationsData.data.filter((notification) => !notification.isRead).length;
   }, [notificationsData]);
 
-  const getNotificationBookingId = (notification: any) => {
+  const getNotificationBookingId = (notification: NotificationBookingRef | null | undefined) => {
     const candidates = [
       notification?.bookingId,
       notification?.booking?._id,
@@ -207,7 +218,7 @@ export default function App() {
     ).trim();
   };
 
-  const handleOpenBookingFromNotification = (notification: any) => {
+  const handleOpenBookingFromNotification = (notification: NotificationBookingRef | null | undefined) => {
     const bookingId = getNotificationBookingId(notification);
     if (!bookingId) {
       addToast({
@@ -217,7 +228,7 @@ export default function App() {
       return;
     }
 
-    const relatedBooking = bookings.find((booking: any) => booking?._id === bookingId);
+    const relatedBooking = bookings.find((booking) => booking?._id === bookingId);
     if (!relatedBooking) {
       navigate("/reservas");
       addToast({
@@ -232,7 +243,7 @@ export default function App() {
     });
   };
 
-  const handleBookingClick = (booking: any) => {
+  const handleBookingClick = (booking: Booking) => {
     setSelectedBooking(booking);
 
     if (booking.status === "disponible") {
@@ -257,9 +268,10 @@ export default function App() {
           onSuccess: () => {
             addToast({ title: "Turno suspendido bloqueado", color: "success" });
           },
-          onError: (err: any) => {
+          onError: (err: unknown) => {
+            const apiError = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
             addToast({
-              title: err?.response?.data?.error || "Error al suspender turno",
+              title: apiError || "Error al suspender turno",
               color: "danger",
             });
           },
@@ -292,8 +304,11 @@ export default function App() {
     if (!bookingIdFromPath) return;
     if (isBookingsLoading) return;
 
-    const relatedBooking = bookings.find((booking: any) => booking?._id === bookingIdFromPath);
+    const relatedBooking = bookings.find((booking) => booking?._id === bookingIdFromPath);
     if (relatedBooking) {
+      // Mirrors the URL into local state; the modal and its close actions depend on it.
+      // shortcut: deriving this would change close/reopen behavior, revisit when the modal state is refactored.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSelectedBooking(relatedBooking);
       return;
     }
@@ -366,6 +381,9 @@ export default function App() {
       <Routes>
         {/* Portal público de reservas — no requiere auth de admin */}
         <Route path="/reservar/:slug" element={<BookingPortalPage />} />
+        <Route path="/reservar/:slug/ranking" element={<PublicRankingPage />} />
+        <Route path="/reservar/:slug/torneos" element={<PublicTournamentsPage />} />
+        <Route path="/reservar/:slug/torneos/:id" element={<PublicTournamentPage />} />
 
         <Route
           path="/login"

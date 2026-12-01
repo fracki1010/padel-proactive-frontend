@@ -1,7 +1,7 @@
 import { Button, Dropdown, DropdownItem, DropdownMenu, DropdownTrigger, Modal, ModalBody, ModalContent, ModalFooter, ModalHeader, Spinner, addToast, useDisclosure } from "@heroui/react";
-import { ArrowRight, Calendar, Check, Copy, ChevronDown, ChevronUp, CircleDot, Clock, LayoutGrid, Leaf, Lock, LogIn, LogOut, MapPin, MessageCircle, Plus, Ticket, User, X } from "lucide-react";
+import { ArrowRight, Calendar, Check, Copy, ChevronDown, ChevronUp, CircleDot, Clock, LayoutGrid, Leaf, Lock, LogIn, LogOut, MapPin, MessageCircle, Plus, Ticket, Trophy, User, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import logo from "../../assets/logo-8.svg";
 import { useQueryClient } from "@tanstack/react-query";
 import { useClientAuth } from "../../context/ClientAuthContext";
@@ -540,6 +540,19 @@ export const BookingPortalPage = () => {
 
             {/* Acciones de cuenta */}
             <div className="flex shrink-0 items-center gap-2">
+              <Button
+                isIconOnly
+                variant="light"
+                size="md"
+                radius="full"
+                className="text-on-surface-variant"
+                as={Link}
+                to={`/reservar/${slug}/torneos`}
+                aria-label="Torneos"
+                title="Torneos"
+              >
+                <Trophy size={22} />
+              </Button>
               {isClientAuthenticated ? (
                 <>
                   <Button
