@@ -96,8 +96,8 @@ const TeamFormModal = ({ isOpen, onClose, tournamentId, categoryId, editing }: T
       }
       parsedSeed = value;
     }
+    // The server derives the team name from the resolved players.
     const payload: TeamPayload = {
-      name: `${player1Name.trim()} / ${player2Name.trim()}`,
       player1Name: player1Name.trim(), player2Name: player2Name.trim(),
       player1Phone: player1Phone.trim(), player2Phone: player2Phone.trim(),
       player1UserId: player1UserId || null, player2UserId: player2UserId || null,
