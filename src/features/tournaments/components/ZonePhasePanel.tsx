@@ -16,6 +16,7 @@ import {
   usePickScheduledMatch,
   useProposeSchedule,
   useRecordZoneResult,
+  useSetZoneDraw,
   useUpdateTournament,
   useZones,
 } from "../hooks/useTournaments";
@@ -49,6 +50,9 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
   const propose = useProposeSchedule(tournamentId, categoryId);
   const confirm = useConfirmScheduledMatch(tournamentId, categoryId);
   const pick = usePickScheduledMatch(tournamentId, categoryId);
+  const setDraw = useSetZoneDraw(tournamentId, categoryId);
+  const [drawZone, setDrawZone] = useState<string | null>(null);
+  const [drawOrder, setDrawOrder] = useState<string[]>([]);
 
   const [zoneCountInput, setZoneCountInput] = useState(tournament.zoneCount ? String(tournament.zoneCount) : "");
   const [durationInput, setDurationInput] = useState(String(tournament.matchDurationMinutes ?? 90));
@@ -251,6 +255,51 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
               </tbody>
             </table>
           </div>
+
+          {zone.standings.some((row) => row.needsDraw) && (
+            <div className="rounded-xl bg-warning/10 p-3 text-sm">
+              <p className="font-semibold">Empate sin resolver: definí el orden del sorteo.</p>
+              {drawZone !== zone.name ? (
+                <Button size="sm" variant="flat" className="mt-2" onPress={() => {
+                  setDrawZone(zone.name);
+                  setDrawOrder(zone.standings.filter((row) => row.needsDraw).map((row) => row.teamId));
+                }}>
+                  Definir sorteo
+                </Button>
+              ) : (
+                <div className="mt-2 space-y-2">
+                  <ol className="space-y-1">
+                    {drawOrder.map((teamId, index) => (
+                      <li key={teamId} className="flex items-center justify-between gap-2">
+                        <span>{index + 1}. {teamName(teamId)}</span>
+                        <span className="flex gap-1">
+                          <Button size="sm" variant="flat" isDisabled={index === 0} aria-label={`Subir ${teamName(teamId)}`} onPress={() => {
+                            const next = [...drawOrder];
+                            [next[index - 1], next[index]] = [next[index], next[index - 1]];
+                            setDrawOrder(next);
+                          }}>Subir</Button>
+                          <Button size="sm" variant="flat" isDisabled={index === drawOrder.length - 1} aria-label={`Bajar ${teamName(teamId)}`} onPress={() => {
+                            const next = [...drawOrder];
+                            [next[index + 1], next[index]] = [next[index], next[index + 1]];
+                            setDrawOrder(next);
+                          }}>Bajar</Button>
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                  <Button size="sm" color="primary" isLoading={setDraw.isPending} onPress={() => setDraw.mutate({ zone: zone.name, order: drawOrder }, {
+                    onSuccess: () => {
+                      setDrawZone(null);
+                      setFeedback({ tone: "success", text: `Sorteo de la zona ${zone.name} registrado.` });
+                    },
+                    onError: (error) => reportError(error, "No pudimos registrar el sorteo."),
+                  })}>
+                    Guardar sorteo
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
 
           <ul className="space-y-2">
             {data?.matches.filter((match) => match.zone === zone.name).map((match) => {

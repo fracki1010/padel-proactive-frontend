@@ -295,6 +295,11 @@ export const useRecordZoneResult = (tournamentId: string, categoryId: string) =>
     tournamentService.recordZoneResult(tournamentId, categoryId, matchId, result),
   );
 
+export const useSetZoneDraw = (tournamentId: string, categoryId: string) =>
+  useZoneMutation<{ zone: string; order: string[] }, unknown>(tournamentId, categoryId, ({ zone, order }) =>
+    tournamentService.setZoneDraw(tournamentId, categoryId, zone, order),
+  );
+
 export const useGeneratePlayoff = (tournamentId: string, categoryId: string) =>
   useZoneMutation<void, unknown>(tournamentId, categoryId, () =>
     tournamentService.generatePlayoff(tournamentId, categoryId),

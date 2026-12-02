@@ -237,6 +237,9 @@ export const tournamentService = {
     tournamentId: string, categoryId: string, matchId: string, result: ZoneResultPayload,
   ) => unwrap(await api.post(`/tournaments/${tournamentId}/categories/${categoryId}/zone-matches/${matchId}/result`, result)),
 
+  setZoneDraw: async (tournamentId: string, categoryId: string, zone: string, order: string[]) =>
+    unwrap(await api.post(`/tournaments/${tournamentId}/categories/${categoryId}/zones/${zone}/draw`, { order })),
+
   generatePlayoff: async (tournamentId: string, categoryId: string) =>
     unwrap(await api.post(`/tournaments/${tournamentId}/categories/${categoryId}/playoff`, {})),
 
