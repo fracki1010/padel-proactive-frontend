@@ -94,8 +94,8 @@ const PairEditor = ({
       <ul className="space-y-3">
         {ranges.map((range, index) => (
           <li key={index} className="rounded-xl bg-surface p-3">
-            <div className="grid grid-cols-3 gap-2">
-              <label className="flex flex-col gap-1 text-xs font-semibold text-on-surface-variant">
+            <div className="grid grid-cols-2 gap-2">
+              <label className="col-span-2 flex flex-col gap-1 text-xs font-semibold text-on-surface-variant">
                 <span>Día</span>
                 <input
                   type="date"
