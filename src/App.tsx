@@ -18,6 +18,7 @@ import { SuperAdminSetup } from "./features/super-admin/page/SuperAdminSetup";
 import { BookingPortalPage } from "./features/public/BookingPortalPage";
 import { PublicRankingPage } from "./features/publicTournaments/PublicRankingPage";
 import { PublicTournamentPage } from "./features/publicTournaments/PublicTournamentPage";
+import { PublicAvailabilityPage } from "./features/publicTournaments/PublicAvailabilityPage";
 import { PublicTournamentsPage } from "./features/publicTournaments/PublicTournamentsPage";
 import {
   useAdmins,
@@ -384,6 +385,7 @@ export default function App() {
         <Route path="/reservar/:slug/ranking" element={<PublicRankingPage />} />
         <Route path="/reservar/:slug/torneos" element={<PublicTournamentsPage />} />
         <Route path="/reservar/:slug/torneos/:id" element={<PublicTournamentPage />} />
+        <Route path="/reservar/:slug/torneos/:id/mis-horarios" element={<PublicAvailabilityPage />} />
 
         <Route
           path="/login"

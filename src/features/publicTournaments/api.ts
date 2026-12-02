@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { publicApi } from "../../services/publicService";
 
@@ -50,7 +50,8 @@ export interface PublicScheduledMatch {
   endTime: string;
   court: string;
   category: string;
-  round: number;
+  phase: string;
+  round: number | null;
   teamA: string;
   teamB: string;
   status: PublicMatch["status"];
@@ -89,6 +90,7 @@ export const publicTournamentKeys = {
   list: (slug: string) => ["public", slug, "tournaments"] as const,
   detail: (slug: string, id: string) => ["public", slug, "tournaments", id] as const,
   ranking: (slug: string) => ["public", slug, "ranking"] as const,
+  myPairs: (slug: string, id: string) => ["public", slug, "tournaments", id, "my-pairs"] as const,
 };
 
 const unwrap = <T,>(response: { data: { data: T } }): T => response.data.data;
@@ -119,3 +121,45 @@ export const usePublicRanking = (slug?: string) =>
     enabled: Boolean(slug),
     staleTime: 30_000,
   });
+
+export interface AvailabilityRange {
+  date: string;
+  start: string;
+  end: string;
+}
+
+export interface MyPair {
+  teamId: string;
+  name: string;
+  category: string;
+  ranges: AvailabilityRange[];
+}
+
+export interface MyPairsResponse {
+  pairs: MyPair[];
+  matchDurationMinutes: number;
+}
+
+// Only runs for a logged-in client; the server answers with the pairs the
+// account belongs to in this tournament.
+export const useMyPairs = (slug?: string, id?: string, enabled = false) =>
+  useQuery({
+    queryKey: publicTournamentKeys.myPairs(slug ?? "", id ?? ""),
+    queryFn: async () =>
+      unwrap<MyPairsResponse>(await publicApi.get(`/public/${slug}/tournaments/${id}/my-pairs`)),
+    enabled: Boolean(slug && id && enabled),
+    retry: false,
+  });
+
+export const useSaveAvailability = (slug?: string, id?: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ teamId, ranges }: { teamId: string; ranges: AvailabilityRange[] }) =>
+      unwrap<{ teamId: string; ranges: AvailabilityRange[] }>(
+        await publicApi.put(`/public/${slug}/tournaments/${id}/teams/${teamId}/availability`, { ranges }),
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: publicTournamentKeys.myPairs(slug ?? "", id ?? "") });
+    },
+  });
+};

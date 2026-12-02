@@ -1,5 +1,5 @@
 import { Chip, Spinner } from "@heroui/react";
-import { ArrowLeft, CalendarDays, Clock, MapPin } from "lucide-react";
+import { ArrowLeft, CalendarDays, ChevronRight, Clock, MapPin } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
@@ -137,7 +137,7 @@ const ScheduleList = ({ schedule }: { schedule: PublicScheduledMatch[] }) => {
                     {match.teamA} <span className="font-normal text-outline">vs</span> {match.teamB}
                   </p>
                   <div className="mt-2 flex items-center justify-between">
-                    <span className="text-xs text-on-surface-variant">{match.category}</span>
+                    <span className="text-xs text-on-surface-variant">{match.category} · {match.phase}</span>
                     {played ? (
                       <Chip size="sm" variant="flat" color="success">
                         {match.scoreA} - {match.scoreB}
@@ -275,6 +275,13 @@ export const PublicTournamentPage = () => {
             {categories.length > 1 && (
               <p className="mb-3 text-xs text-on-surface-variant">Mostrando todas las categorías.</p>
             )}
+            <Link
+              to={`/reservar/${slug}/torneos/${id}/mis-horarios`}
+              className="mb-4 flex items-center justify-between rounded-2xl bg-surface-container px-4 py-3 text-sm font-semibold"
+            >
+              <span>Cargar los horarios de mi pareja</span>
+              <ChevronRight size={16} aria-hidden="true" />
+            </Link>
             <ScheduleList schedule={schedule} />
           </>
         )}

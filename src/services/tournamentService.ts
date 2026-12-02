@@ -11,6 +11,8 @@ export interface Tournament {
   endDate: string;
   status: TournamentStatus;
   courts: string[];
+  zoneCount?: number | null;
+  matchDurationMinutes?: number;
   activatedAt?: string | null;
   createdAt?: string;
   updatedAt?: string;
@@ -22,6 +24,8 @@ export interface TournamentPayload {
   startDate: string;
   endDate: string;
   courts: string[];
+  zoneCount?: number | null;
+  matchDurationMinutes?: number;
 }
 
 export interface TournamentConflict {
@@ -222,4 +226,100 @@ export const tournamentService = {
     tournamentId: string, categoryId: string, matchId: string, payload: ScheduleMatchPayload,
   ): Promise<TournamentMatch> =>
     unwrap(await api.put(`/tournaments/${tournamentId}/categories/${categoryId}/matches/${matchId}/schedule`, payload)),
+
+  getZones: async (tournamentId: string, categoryId: string): Promise<ZonePhase> =>
+    unwrap(await api.get(`/tournaments/${tournamentId}/categories/${categoryId}/zones`)),
+
+  generateZones: async (tournamentId: string, categoryId: string) =>
+    unwrap(await api.post(`/tournaments/${tournamentId}/categories/${categoryId}/zones`, {})),
+
+  recordZoneResult: async (
+    tournamentId: string, categoryId: string, matchId: string, result: ZoneResultPayload,
+  ) => unwrap(await api.post(`/tournaments/${tournamentId}/categories/${categoryId}/zone-matches/${matchId}/result`, result)),
+
+  generatePlayoff: async (tournamentId: string, categoryId: string) =>
+    unwrap(await api.post(`/tournaments/${tournamentId}/categories/${categoryId}/playoff`, {})),
+
+  proposeSchedule: async (tournamentId: string): Promise<ProposalSummary> =>
+    unwrap(await api.post(`/tournaments/${tournamentId}/schedule/propose`, {})),
+
+  confirmScheduledMatch: async (tournamentId: string, kind: ScheduleKind, matchId: string) =>
+    unwrap(await api.post(`/tournaments/${tournamentId}/schedule/${kind}/${matchId}/confirm`, {})),
+
+  pickScheduledMatch: async (
+    tournamentId: string, kind: ScheduleKind, matchId: string, pick: ScheduledPickPayload,
+  ): Promise<PickScheduledResponse> =>
+    unwrap(await api.post(`/tournaments/${tournamentId}/schedule/${kind}/${matchId}/pick`, pick)),
 };
+
+export type ScheduleKind = "zone" | "playoff";
+
+export interface ZoneResultPayload {
+  setsA: number;
+  setsB: number;
+  gamesA?: number | null;
+  gamesB?: number | null;
+}
+
+export interface ScheduledPickPayload {
+  date: string;
+  startTime: string;
+  court: string;
+}
+
+export interface PickScheduledResponse {
+  match: unknown;
+  warning: string | null;
+}
+
+export interface ProposalSummary {
+  proposed: number;
+  pending: { kind: ScheduleKind; matchId: string; reason: string }[];
+}
+
+export interface ZoneStandingRow {
+  teamId: string;
+  teamName: string;
+  played: number;
+  wins: number;
+  losses: number;
+  setDiff: number;
+  gameDiff: number | null;
+  needsDraw: boolean;
+  position: number;
+}
+
+export interface ZoneMatchRow {
+  _id: string;
+  zone: string;
+  teamA: string;
+  teamB: string;
+  status: "pending" | "played";
+  setsA: number | null;
+  setsB: number | null;
+  scheduleStatus: "unscheduled" | "proposed" | "confirmed" | "pending";
+  date: string | null;
+  startTime: string | null;
+  endTime: string | null;
+  court: string | null;
+}
+
+export interface PlayoffMatchRow {
+  _id: string;
+  round: number;
+  position: number;
+  teamA: string;
+  teamB: string;
+  status: string;
+  scheduleStatus: "unscheduled" | "proposed" | "confirmed" | "pending";
+  date: string | null;
+  startTime: string | null;
+  endTime: string | null;
+  court: string | null;
+}
+
+export interface ZonePhase {
+  zones: { name: string; complete: boolean; standings: ZoneStandingRow[] }[];
+  matches: ZoneMatchRow[];
+  playoff: PlayoffMatchRow[];
+}

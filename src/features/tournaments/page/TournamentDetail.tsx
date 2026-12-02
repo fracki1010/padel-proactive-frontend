@@ -18,6 +18,7 @@ import { CategoryList } from "../components/CategoryList";
 import { MatchList } from "../components/MatchList";
 import { TeamList } from "../components/TeamList";
 import { TournamentConflictsModal } from "../components/TournamentConflictsModal";
+import { ZonePhasePanel } from "../components/ZonePhasePanel";
 import {
   TAB_USES_TEAMS, TOURNAMENT_STATUS_META, TOURNAMENT_TABS,
   type TournamentTabKey,
@@ -237,6 +238,9 @@ export const TournamentDetail = ({ tournamentId }: TournamentDetailProps) => {
             ) : tab.key === "programacion" ? (
               <div className="pt-2 space-y-4">
                 <CategoryPicker categories={categories} categoryId={activeCategoryId} onChange={setSelectedCategoryId} />
+                {activeCategory && (
+                  <ZonePhasePanel tournament={tournament} categoryId={activeCategory._id} courts={courts} />
+                )}
                 {activeCategory && (
                   <MatchList
                     mode="schedule" tournamentId={tournamentId} tournament={tournament}

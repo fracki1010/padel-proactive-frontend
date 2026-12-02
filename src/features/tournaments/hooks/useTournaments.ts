@@ -6,10 +6,15 @@ import {
   type CategoryPayload,
   type GenerateBracketResponse,
   type MatchResultResponse,
+  type PickScheduledResponse,
+  type ProposalSummary,
+  type ScheduleKind,
+  type ScheduledPickPayload,
   type ScheduleMatchPayload,
   type TeamPayload,
   type TournamentMatch,
   type TournamentPayload,
+  type ZoneResultPayload,
   type TournamentStatus,
 } from "../../../services/tournamentService";
 
@@ -24,6 +29,8 @@ export const tournamentKeys = {
     [...tournamentKeys.categories(id), categoryId, "teams"] as const,
   bracket: (id: string, categoryId: string) =>
     [...tournamentKeys.categories(id), categoryId, "bracket"] as const,
+  zones: (id: string, categoryId: string) =>
+    [...tournamentKeys.categories(id), categoryId, "zones"] as const,
 };
 
 export const blockKeys = {
@@ -251,4 +258,60 @@ export const useScheduleMatch = (tournamentId: string, categoryId: string) =>
     tournamentId, categoryId,
     ({ matchId, ...payload }) =>
       tournamentService.scheduleMatch(tournamentId, categoryId, matchId, payload),
+  );
+
+// Zone phase: zones, results, playoff and automatic schedule. Every write
+// refreshes the zone view and the schedule-facing tournament detail.
+export const useZones = (tournamentId: string, categoryId: string) =>
+  useQuery({
+    queryKey: tournamentKeys.zones(tournamentId, categoryId),
+    queryFn: () => tournamentService.getZones(tournamentId, categoryId),
+    enabled: Boolean(tournamentId && categoryId),
+  });
+
+const useZoneMutation = <T, R,>(
+  tournamentId: string,
+  categoryId: string,
+  mutationFn: (input: T) => Promise<R>,
+) => {
+  const queryClient = useQueryClient();
+  return useMutation<R, Error, T>({
+    mutationFn,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: tournamentKeys.zones(tournamentId, categoryId) });
+      queryClient.invalidateQueries({ queryKey: tournamentKeys.bracket(tournamentId, categoryId) });
+      queryClient.invalidateQueries({ queryKey: tournamentKeys.detail(tournamentId) });
+    },
+  });
+};
+
+export const useGenerateZones = (tournamentId: string, categoryId: string) =>
+  useZoneMutation<void, unknown>(tournamentId, categoryId, () =>
+    tournamentService.generateZones(tournamentId, categoryId),
+  );
+
+export const useRecordZoneResult = (tournamentId: string, categoryId: string) =>
+  useZoneMutation<{ matchId: string } & ZoneResultPayload, unknown>(tournamentId, categoryId, ({ matchId, ...result }) =>
+    tournamentService.recordZoneResult(tournamentId, categoryId, matchId, result),
+  );
+
+export const useGeneratePlayoff = (tournamentId: string, categoryId: string) =>
+  useZoneMutation<void, unknown>(tournamentId, categoryId, () =>
+    tournamentService.generatePlayoff(tournamentId, categoryId),
+  );
+
+export const useProposeSchedule = (tournamentId: string, categoryId: string) =>
+  useZoneMutation<void, ProposalSummary>(tournamentId, categoryId, () =>
+    tournamentService.proposeSchedule(tournamentId),
+  );
+
+export const useConfirmScheduledMatch = (tournamentId: string, categoryId: string) =>
+  useZoneMutation<{ kind: ScheduleKind; matchId: string }, unknown>(tournamentId, categoryId, ({ kind, matchId }) =>
+    tournamentService.confirmScheduledMatch(tournamentId, kind, matchId),
+  );
+
+export const usePickScheduledMatch = (tournamentId: string, categoryId: string) =>
+  useZoneMutation<{ kind: ScheduleKind; matchId: string } & ScheduledPickPayload, PickScheduledResponse>(
+    tournamentId, categoryId, ({ kind, matchId, ...pick }) =>
+      tournamentService.pickScheduledMatch(tournamentId, kind, matchId, pick),
   );
