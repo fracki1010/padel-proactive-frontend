@@ -128,11 +128,29 @@ export interface AvailabilityRange {
   end: string;
 }
 
+export interface MyPairMatch {
+  id: string;
+  phase: string;
+  date: string | null;
+  startTime: string | null;
+  endTime: string | null;
+  court: string;
+  opponent: string;
+  status: "proposed" | "confirmed" | "unscheduled" | "pending";
+}
+
 export interface MyPair {
   teamId: string;
   name: string;
   category: string;
-  ranges: AvailabilityRange[];
+  // Which player of the pair this account is (1 or 2).
+  player: 1 | 2;
+  // Times this player does NOT work. Free time is the club day minus these.
+  unavailable: AvailabilityRange[];
+  ownSaved: boolean;
+  partnerSaved: boolean;
+  clubWindow: { start: string; end: string } | null;
+  matches: MyPairMatch[];
 }
 
 export interface MyPairsResponse {
@@ -155,7 +173,7 @@ export const useSaveAvailability = (slug?: string, id?: string) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ teamId, ranges }: { teamId: string; ranges: AvailabilityRange[] }) =>
-      unwrap<{ teamId: string; ranges: AvailabilityRange[] }>(
+      unwrap<{ teamId: string; player: 1 | 2; unavailable: AvailabilityRange[] }>(
         await publicApi.put(`/public/${slug}/tournaments/${id}/teams/${teamId}/availability`, { ranges }),
       ),
     onSuccess: () => {
