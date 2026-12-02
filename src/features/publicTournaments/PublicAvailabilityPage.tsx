@@ -1,7 +1,7 @@
 import { Spinner } from "@heroui/react";
 import axios from "axios";
 import { ArrowLeft, Check, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useState, type FocusEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { useClientAuth } from "../../context/ClientAuthContext";
@@ -25,6 +25,11 @@ const rangeProblem = (range: AvailabilityRange, minDate: string, maxDate: string
   if (!CLOCK.test(range.start) || !CLOCK.test(range.end)) return "Completá las dos horas.";
   if (range.start >= range.end) return "La hora de inicio debe ser anterior a la de fin.";
   return null;
+};
+
+// The iOS keyboard covers the lower half of the screen; centering the focused field keeps it visible.
+const revealOnFocus = (event: FocusEvent<HTMLInputElement>) => {
+  event.currentTarget.scrollIntoView({ block: "center" });
 };
 
 const PairEditor = ({
@@ -98,7 +103,8 @@ const PairEditor = ({
                   max={maxDate}
                   value={range.date}
                   onChange={(event) => update(index, { date: event.target.value })}
-                  className="rounded-lg bg-surface-container px-2 py-2 text-sm text-foreground"
+                  onFocus={revealOnFocus}
+                  className="rounded-lg bg-surface-container px-2 py-2 text-base text-foreground"
                 />
               </label>
               <label className="flex flex-col gap-1 text-xs font-semibold text-on-surface-variant">
@@ -107,7 +113,8 @@ const PairEditor = ({
                   type="time"
                   value={range.start}
                   onChange={(event) => update(index, { start: event.target.value })}
-                  className="rounded-lg bg-surface-container px-2 py-2 text-sm text-foreground"
+                  onFocus={revealOnFocus}
+                  className="rounded-lg bg-surface-container px-2 py-2 text-base text-foreground"
                 />
               </label>
               <label className="flex flex-col gap-1 text-xs font-semibold text-on-surface-variant">
@@ -116,7 +123,8 @@ const PairEditor = ({
                   type="time"
                   value={range.end}
                   onChange={(event) => update(index, { end: event.target.value })}
-                  className="rounded-lg bg-surface-container px-2 py-2 text-sm text-foreground"
+                  onFocus={revealOnFocus}
+                  className="rounded-lg bg-surface-container px-2 py-2 text-base text-foreground"
                 />
               </label>
             </div>
@@ -174,8 +182,8 @@ export const PublicAvailabilityPage = () => {
   const maxDate = tournament.data?.tournament.endDate.slice(0, 10) ?? "";
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans">
-      <div className="mx-auto flex min-h-screen w-full max-w-md flex-col px-4 pb-10 pt-5">
+    <div className="min-h-[100dvh] bg-background text-foreground font-sans">
+      <div className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-4 pb-10 pt-5">
         <Link
           to={`/reservar/${slug}/torneos/${id}`}
           className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-on-surface-variant"

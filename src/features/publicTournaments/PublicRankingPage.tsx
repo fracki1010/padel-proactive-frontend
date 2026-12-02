@@ -130,8 +130,8 @@ export const PublicRankingPage = () => {
   const topThree = rows.slice(0, 3);
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans">
-      <div className="mx-auto flex min-h-screen w-full max-w-md flex-col px-4 pb-10 pt-5">
+    <div className="min-h-[100dvh] bg-background text-foreground font-sans">
+      <div className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-4 pb-10 pt-5">
         <Link
           to={`/reservar/${slug}`}
           className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-on-surface-variant"
@@ -181,7 +181,7 @@ export const PublicRankingPage = () => {
                 onValueChange={setQuery}
                 variant="bordered"
                 startContent={<Search size={16} className="text-outline" aria-hidden="true" />}
-                classNames={{ inputWrapper: "bg-surface-container border-outline-variant" }}
+                classNames={{ input: "text-base", inputWrapper: "bg-surface-container border-outline-variant" }}
               />
             </div>
 

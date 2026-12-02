@@ -56,8 +56,8 @@ export const PublicTournamentsPage = () => {
   const { data: tournaments = [], isLoading, isError } = usePublicTournaments(slug);
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans">
-      <div className="mx-auto flex min-h-screen w-full max-w-md flex-col px-4 pb-10 pt-5">
+    <div className="min-h-[100dvh] bg-background text-foreground font-sans">
+      <div className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-4 pb-10 pt-5">
         <Link
           to={`/reservar/${slug}`}
           className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-on-surface-variant"

@@ -1,7 +1,7 @@
 import { Chip, Spinner } from "@heroui/react";
-import { ArrowLeft, CalendarDays, ChevronRight, Clock, MapPin } from "lucide-react";
+import { ArrowLeft, CalendarDays, CalendarClock, ChevronRight, Clock, GitBranch, MapPin } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import {
   usePublicTournament,
@@ -11,6 +11,21 @@ import {
 } from "./api";
 
 type Tab = "llaves" | "programacion";
+
+const SECTION_ITEMS = [
+  {
+    key: "llaves" as Tab,
+    title: "Llaves",
+    description: "Cuadro de eliminación y resultados de cada categoría",
+    icon: GitBranch,
+  },
+  {
+    key: "programacion" as Tab,
+    title: "Programación",
+    description: "Día, hora y cancha de todos los partidos",
+    icon: CalendarClock,
+  },
+];
 
 const roundLabel = (round: number, totalRounds: number) =>
   round === totalRounds ? "Final" : round === totalRounds - 1 ? "Semifinal" : `Ronda ${round}`;
@@ -159,12 +174,15 @@ const ScheduleList = ({ schedule }: { schedule: PublicScheduledMatch[] }) => {
 export const PublicTournamentPage = () => {
   const { slug, id } = useParams<{ slug: string; id: string }>();
   const { data, isLoading, isError } = usePublicTournament(slug, id);
-  const [tab, setTab] = useState<Tab>("llaves");
+  // The section lives in the URL, so the phone's back button returns to the menu.
+  const [searchParams] = useSearchParams();
+  const requested = searchParams.get("seccion");
+  const tab: Tab | null = requested === "llaves" || requested === "programacion" ? requested : null;
   const [categoryId, setCategoryId] = useState<string | null>(null);
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
+      <div className="flex min-h-[100dvh] items-center justify-center bg-background">
         <Spinner color="primary" />
       </div>
     );
@@ -172,7 +190,7 @@ export const PublicTournamentPage = () => {
 
   if (isError || !data) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background p-6 text-center text-foreground">
+      <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-3 bg-background p-6 text-center text-foreground">
         <p className="font-bold">No encontramos este torneo.</p>
         <Link to={`/reservar/${slug}/torneos`} className="text-sm font-semibold text-primary">
           Volver a torneos
@@ -185,18 +203,27 @@ export const PublicTournamentPage = () => {
   const activeCategory = categories.find((category) => category._id === categoryId) ?? categories[0];
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans">
+    <div className="min-h-[100dvh] bg-background text-foreground font-sans">
       <div
-        className={`mx-auto flex min-h-screen w-full flex-col px-4 pb-10 pt-5 ${
+        className={`mx-auto flex min-h-[100dvh] w-full flex-col px-4 pb-10 pt-5 ${
           tab === "llaves" ? "max-w-md lg:max-w-4xl" : "max-w-md"
         }`}
       >
-        <Link
-          to={`/reservar/${slug}/torneos`}
-          className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-on-surface-variant"
-        >
-          <ArrowLeft size={16} aria-hidden="true" /> Torneos
-        </Link>
+        {tab === null ? (
+          <Link
+            to={`/reservar/${slug}/torneos`}
+            className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-on-surface-variant"
+          >
+            <ArrowLeft size={16} aria-hidden="true" /> Torneos
+          </Link>
+        ) : (
+          <Link
+            to={`/reservar/${slug}/torneos/${id}`}
+            className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-on-surface-variant"
+          >
+            <ArrowLeft size={16} aria-hidden="true" /> Secciones del torneo
+          </Link>
+        )}
 
         <header className="mb-5">
           <div className="flex items-start justify-between gap-3">
@@ -219,22 +246,29 @@ export const PublicTournamentPage = () => {
           )}
         </header>
 
-        <div role="tablist" aria-label="Secciones del torneo" className="mb-5 grid grid-cols-2 rounded-2xl bg-surface-container p-1">
-          {(["llaves", "programacion"] as Tab[]).map((key) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={tab === key}
-              onClick={() => setTab(key)}
-              className={`rounded-xl py-2.5 text-sm font-bold transition-colors ${
-                tab === key ? "bg-primary text-on-primary" : "text-on-surface-variant"
-              }`}
-            >
-              {key === "llaves" ? "Llaves" : "Programación"}
-            </button>
-          ))}
-        </div>
+        {tab === null && (
+          <nav aria-label="Secciones del torneo">
+            <ul className="space-y-2.5">
+              {SECTION_ITEMS.map((item) => (
+                <li key={item.key}>
+                  <Link
+                    to={`?seccion=${item.key}`}
+                    className="flex items-center gap-4 rounded-2xl bg-surface-container p-4 transition-colors hover:bg-surface-container-high"
+                  >
+                    <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary">
+                      <item.icon size={22} aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-bold text-foreground">{item.title}</span>
+                      <span className="mt-0.5 block text-xs text-on-surface-variant">{item.description}</span>
+                    </span>
+                    <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-outline" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
 
         {tab === "llaves" && (
           <>
