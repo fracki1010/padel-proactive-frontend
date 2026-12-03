@@ -28,8 +28,14 @@ const bracketChampion = (bracket?: TournamentBracket | null, teams: TournamentTe
   const finalRound = Math.max(0, ...matches.map((match) => match.round));
   return matches.find((match) => match.round === finalRound && match.position === 0)?.winner ?? null;
 };
-const roundLabel = (round: number, totalRounds: number) =>
-  round === totalRounds ? "Final" : round === totalRounds - 1 ? "Semifinal" : `Ronda ${round}`;
+const roundLabel = (round: number, totalRounds: number) => {
+  const fromEnd = totalRounds - round;
+  if (fromEnd === 0) return "Final";
+  if (fromEnd === 1) return "Semifinal";
+  if (fromEnd === 2) return "Cuartos de final";
+  if (fromEnd === 3) return "Octavos de final";
+  return `Ronda ${round}`;
+};
 
 export const BracketView = ({ tournamentId, tournament, category, teams }: BracketViewProps) => {
   const confirm = useConfirm();

@@ -1,5 +1,7 @@
-import { Button, Input } from "@heroui/react";
+import { Button, Input, Select, SelectItem } from "@heroui/react";
 import { useState } from "react";
+
+import { fieldSelectClassNames } from "../../../components/ui/fieldStyles";
 
 import { getErrorMessage } from "../../../services/apiError";
 import type {
@@ -8,6 +10,7 @@ import type {
   Tournament,
   ZoneMatchRow,
   ZonePhase,
+  TournamentZoneFormat,
 } from "../../../services/tournamentService";
 import {
   useConfirmScheduledMatch,
@@ -55,6 +58,7 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
   const [drawOrder, setDrawOrder] = useState<string[]>([]);
 
   const [zoneCountInput, setZoneCountInput] = useState(tournament.zoneCount ? String(tournament.zoneCount) : "");
+  const [zoneFormatInput, setZoneFormatInput] = useState<TournamentZoneFormat>(tournament.zoneFormat ?? "round_robin");
   const [durationInput, setDurationInput] = useState(String(tournament.matchDurationMinutes ?? 90));
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [proposal, setProposal] = useState<ProposalSummary | null>(null);
@@ -77,7 +81,7 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
     const zoneCount = zoneCountInput.trim() === "" ? null : Number(zoneCountInput);
     const duration = Number(durationInput);
     updateTournament.mutate(
-      { id: tournamentId, data: { zoneCount, matchDurationMinutes: duration } },
+      { id: tournamentId, data: { zoneCount, zoneFormat: zoneFormatInput, matchDurationMinutes: duration } },
       {
         onSuccess: () => setFeedback({ tone: "success", text: "Formato guardado." }),
         onError: (error) => reportError(error, "No pudimos guardar el formato."),
@@ -192,7 +196,22 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
         </p>
       </header>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+        <Select
+          aria-label="Formato de zonas"
+          label="Formato de zonas"
+          selectedKeys={[zoneFormatInput]}
+          onSelectionChange={(keys) => {
+            const [key] = Array.from(keys);
+            if (key) setZoneFormatInput(String(key) as TournamentZoneFormat);
+          }}
+          variant="bordered"
+          classNames={fieldSelectClassNames.lg}
+          description={zoneFormatInput === "rounds" ? "Zonas de 4: dos rondas y cruces, luego octavos" : "Zonas de 3: todos contra todos, luego cuartos"}
+        >
+          <SelectItem key="round_robin">Todos contra todos (zonas de 3)</SelectItem>
+          <SelectItem key="rounds">Rondas cruzadas (zonas de 4)</SelectItem>
+        </Select>
         <Input
           label="Cantidad de zonas"
           type="number"

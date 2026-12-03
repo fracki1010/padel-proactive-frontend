@@ -12,11 +12,14 @@ export interface Tournament {
   status: TournamentStatus;
   courts: string[];
   zoneCount?: number | null;
+  zoneFormat?: TournamentZoneFormat;
   matchDurationMinutes?: number;
   activatedAt?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }
+
+export type TournamentZoneFormat = "round_robin" | "rounds";
 
 export interface TournamentPayload {
   name: string;
@@ -25,6 +28,7 @@ export interface TournamentPayload {
   endDate: string;
   courts: string[];
   zoneCount?: number | null;
+  zoneFormat?: TournamentZoneFormat;
   matchDurationMinutes?: number;
 }
 
