@@ -1,4 +1,5 @@
 import { Button, Input, Select, SelectItem } from "@heroui/react";
+import { CalendarDays, CalendarX, ChevronDown, Clock } from "lucide-react";
 import { useState } from "react";
 
 import { fieldSelectClassNames } from "../../../components/ui/fieldStyles";
@@ -56,6 +57,7 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
   const setDraw = useSetZoneDraw(tournamentId, categoryId);
   const [drawZone, setDrawZone] = useState<string | null>(null);
   const [drawOrder, setDrawOrder] = useState<string[]>([]);
+  const [openZone, setOpenZone] = useState<string | null>(null);
 
   const [zoneCountInput, setZoneCountInput] = useState(tournament.zoneCount ? String(tournament.zoneCount) : "");
   const [zoneFormatInput, setZoneFormatInput] = useState<TournamentZoneFormat>(tournament.zoneFormat ?? "round_robin");
@@ -72,6 +74,8 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
   const teamName = (id: string | null) => (id ? nameOf.get(id) ?? "Por definir" : "Por definir");
   const allZonesComplete = zones.length > 0 && zones.every((zone) => zone.complete);
   const playoffExists = (data?.playoff.length ?? 0) > 0;
+  // First zone opens by default; "" means the admin closed every zone.
+  const activeZone = openZone ?? zones[0]?.name ?? null;
   const courtNameOf = (id: string | null) => courts.find((court) => court._id === id)?.name ?? "Cancha";
 
   const reportError = (error: unknown, fallback: string) =>
@@ -132,63 +136,90 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
     );
   };
 
-  const renderScheduleRow = (
+  // One match card, styled as in the Stitch screen "Zonas y programación - Admin".
+  // Zone matches also carry the result form; playoff matches only the schedule.
+  const renderMatchRow = (
     kind: ScheduleKind,
     row: { _id: string; teamA: string; teamB: string; scheduleStatus: string; date: string | null; startTime: string | null; court: string | null },
-    label: string,
-  ) => (
-    <li key={row._id} className="rounded-xl bg-surface-container p-3 text-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-semibold">
-          {label}: {teamName(row.teamA)} vs {teamName(row.teamB)}
-        </p>
-        <span className="text-xs text-on-surface-variant">
-          {row.scheduleStatus === "confirmed" && `Confirmado · ${dayLabel(row.date)} ${row.startTime} · ${courtNameOf(row.court)}`}
-          {row.scheduleStatus === "proposed" && `Propuesto · ${dayLabel(row.date)} ${row.startTime} · ${courtNameOf(row.court)}`}
-          {row.scheduleStatus === "pending" && "Pendiente"}
-          {row.scheduleStatus === "unscheduled" && "Sin horario"}
-        </span>
-      </div>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {row.scheduleStatus === "proposed" && (
-          <Button size="sm" color="primary" onPress={() => confirm.mutate({ kind, matchId: row._id }, {
-            onSuccess: () => setFeedback({ tone: "success", text: "Horario confirmado." }),
-            onError: (error) => reportError(error, "No pudimos confirmar el horario."),
-          })}>
-            Confirmar
-          </Button>
-        )}
-        <Button size="sm" variant="flat" onPress={() => setPicking(picking?.matchId === row._id ? null : { kind, matchId: row._id })}>
-          Elegir horario
-        </Button>
-      </div>
-      {picking?.matchId === row._id && (
-        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <Input aria-label="Día" type="date" value={pickForm.date} onValueChange={(date) => setPickForm({ ...pickForm, date })} />
-          <Input aria-label="Hora de inicio" type="time" value={pickForm.startTime} onValueChange={(startTime) => setPickForm({ ...pickForm, startTime })} />
-          <select
-            aria-label="Cancha"
-            value={pickForm.court}
-            onChange={(event) => setPickForm({ ...pickForm, court: event.target.value })}
-            className="rounded-lg bg-surface px-3 py-2 text-sm"
-          >
-            <option value="">Elegí cancha</option>
-            {courts.filter((court) => tournament.courts.includes(court._id)).map((court) => (
-              <option key={court._id} value={court._id}>{court.name}</option>
-            ))}
-          </select>
-          <div className="sm:col-span-3">
-            <Button size="sm" color="primary" isDisabled={!pickForm.court} onPress={() => submitPick(kind, row._id)}>
-              Guardar horario
+    label: string | null,
+    zoneMatch?: ZoneMatchRow,
+  ) => {
+    const draft = scores[row._id] ?? { setsA: "", setsB: "", gamesA: "", gamesB: "" };
+    const scheduled = row.scheduleStatus === "confirmed" || row.scheduleStatus === "proposed";
+    const scheduleText = {
+      confirmed: `Confirmado · ${dayLabel(row.date)} ${row.startTime} · ${courtNameOf(row.court)}`,
+      proposed: `Propuesto · ${dayLabel(row.date)} ${row.startTime} · ${courtNameOf(row.court)}`,
+      pending: "Pendiente",
+      unscheduled: "Sin horario asignado",
+    }[row.scheduleStatus] ?? "Sin horario asignado";
+
+    return (
+      <li key={row._id} className="space-y-3 rounded-xl bg-background-light p-3 text-sm">
+        {label && <p className="text-xs font-bold text-primary">{label}</p>}
+        <p className="text-xs font-bold text-slate-900">{teamName(row.teamA)} vs {teamName(row.teamB)}</p>
+
+        {zoneMatch && (zoneMatch.status === "played" ? (
+          <p className="text-xs text-slate-600">Resultado: {zoneMatch.setsA} - {zoneMatch.setsB} sets</p>
+        ) : (
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+            <Input aria-label="Sets de la pareja A" type="number" min={0} max={9} value={draft.setsA} onValueChange={(value) => setScores({ ...scores, [row._id]: { ...draft, setsA: value } })} />
+            <Input aria-label="Sets de la pareja B" type="number" min={0} max={9} value={draft.setsB} onValueChange={(value) => setScores({ ...scores, [row._id]: { ...draft, setsB: value } })} />
+            <Input aria-label="Juegos de la pareja A (opcional)" type="number" min={0} value={draft.gamesA} onValueChange={(value) => setScores({ ...scores, [row._id]: { ...draft, gamesA: value } })} placeholder="Juegos A" />
+            <Input aria-label="Juegos de la pareja B (opcional)" type="number" min={0} value={draft.gamesB} onValueChange={(value) => setScores({ ...scores, [row._id]: { ...draft, gamesB: value } })} placeholder="Juegos B" />
+            <Button color="primary" variant="flat" onPress={() => saveResult(zoneMatch)} isDisabled={draft.setsA === "" || draft.setsB === ""}>
+              Guardar
+            </Button>
+          </div>
+        ))}
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 pt-2.5">
+          <p className="flex min-w-0 items-center gap-1.5 text-xs text-slate-600">
+            {scheduled ? <Clock size={15} className="shrink-0 text-primary" aria-hidden="true" /> : <CalendarX size={15} className="shrink-0 text-slate-400" aria-hidden="true" />}
+            <span>{scheduleText}</span>
+          </p>
+          <div className="flex shrink-0 gap-2">
+            {row.scheduleStatus === "proposed" && (
+              <Button size="sm" color="primary" onPress={() => confirm.mutate({ kind, matchId: row._id }, {
+                onSuccess: () => setFeedback({ tone: "success", text: "Horario confirmado." }),
+                onError: (error) => reportError(error, "No pudimos confirmar el horario."),
+              })}>
+                Confirmar
+              </Button>
+            )}
+            <Button size="sm" variant="flat" className="text-primary" onPress={() => setPicking(picking?.matchId === row._id ? null : { kind, matchId: row._id })}>
+              Elegir horario
             </Button>
           </div>
         </div>
-      )}
-    </li>
-  );
+
+        {picking?.matchId === row._id && (
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <Input aria-label="Día" type="date" value={pickForm.date} onValueChange={(date) => setPickForm({ ...pickForm, date })} />
+            <Input aria-label="Hora de inicio" type="time" value={pickForm.startTime} onValueChange={(startTime) => setPickForm({ ...pickForm, startTime })} />
+            <select
+              aria-label="Cancha"
+              value={pickForm.court}
+              onChange={(event) => setPickForm({ ...pickForm, court: event.target.value })}
+              className="rounded-lg bg-white px-3 py-2 text-sm"
+            >
+              <option value="">Elegí cancha</option>
+              {courts.filter((court) => tournament.courts.includes(court._id)).map((court) => (
+                <option key={court._id} value={court._id}>{court.name}</option>
+              ))}
+            </select>
+            <div className="sm:col-span-3">
+              <Button size="sm" color="primary" isDisabled={!pickForm.court} onPress={() => submitPick(kind, row._id)}>
+                Guardar horario
+              </Button>
+            </div>
+          </div>
+        )}
+      </li>
+    );
+  };
 
   return (
-    <section className="space-y-5 rounded-2xl bg-surface-container p-4">
+    <section className="space-y-5">
       <header>
         <h3 className="text-lg font-black">Zonas, llave y programación</h3>
         <p className="text-xs text-on-surface-variant">
@@ -252,9 +283,26 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
         </div>
       )}
 
-      {zones.map((zone) => (
-        <div key={zone.name} className="space-y-3">
-          <h4 className="font-bold">Zona {zone.name}{zone.complete ? "" : " · en juego"}</h4>
+      {zones.map((zone) => {
+        const isOpen = activeZone === zone.name;
+        return (
+        <article key={zone.name} className="overflow-hidden rounded-2xl bg-white shadow-sm">
+          <button
+            type="button"
+            aria-expanded={isOpen}
+            onClick={() => setOpenZone(isOpen ? "" : zone.name)}
+            className="flex min-h-[56px] w-full items-center justify-between px-4 py-3.5 text-left transition-colors hover:bg-slate-50/80"
+          >
+            <span className="flex items-center gap-2.5">
+              <span className="text-base font-black tracking-tight text-slate-900">Zona {zone.name}</span>
+              <span className={`inline-flex items-center rounded-lg px-2.5 py-0.5 text-xs font-bold ${zone.complete ? "bg-emerald-500/15 text-emerald-700" : "bg-primary/10 text-primary"}`}>
+                {zone.complete ? "Completa" : "En juego"}
+              </span>
+            </span>
+            <ChevronDown size={18} aria-hidden="true" className={`text-slate-500 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} />
+          </button>
+          {isOpen && (
+        <div className="space-y-5 px-4 pb-4">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="text-xs uppercase text-on-surface-variant">
@@ -320,31 +368,17 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
             </div>
           )}
 
-          <ul className="space-y-2">
-            {data?.matches.filter((match) => match.zone === zone.name).map((match) => {
-              const draft = scores[match._id] ?? { setsA: "", setsB: "", gamesA: "", gamesB: "" };
-              return (
-                <li key={match._id} className="rounded-xl bg-surface p-3 text-sm">
-                  <p className="font-semibold">{teamName(match.teamA)} vs {teamName(match.teamB)}</p>
-                  {match.status === "played" ? (
-                    <p className="text-xs text-on-surface-variant">Resultado: {match.setsA} - {match.setsB} sets</p>
-                  ) : (
-                    <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5">
-                      <Input aria-label="Sets de la pareja A" type="number" min={0} max={9} value={draft.setsA} onValueChange={(value) => setScores({ ...scores, [match._id]: { ...draft, setsA: value } })} />
-                      <Input aria-label="Sets de la pareja B" type="number" min={0} max={9} value={draft.setsB} onValueChange={(value) => setScores({ ...scores, [match._id]: { ...draft, setsB: value } })} />
-                      <Input aria-label="Juegos de la pareja A (opcional)" type="number" min={0} value={draft.gamesA} onValueChange={(value) => setScores({ ...scores, [match._id]: { ...draft, gamesA: value } })} placeholder="Juegos A" />
-                      <Input aria-label="Juegos de la pareja B (opcional)" type="number" min={0} value={draft.gamesB} onValueChange={(value) => setScores({ ...scores, [match._id]: { ...draft, gamesB: value } })} placeholder="Juegos B" />
-                      <Button color="primary" variant="flat" onPress={() => saveResult(match)} isDisabled={draft.setsA === "" || draft.setsB === ""}>
-                        Guardar
-                      </Button>
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+          <div className="space-y-2.5">
+            <h3 className="text-[11px] font-bold uppercase tracking-widest text-slate-500">Partidos</h3>
+            <ul className="space-y-2.5">
+              {data?.matches.filter((match) => match.zone === zone.name).map((match) => renderMatchRow("zone", match, null, match))}
+            </ul>
+          </div>
         </div>
-      ))}
+          )}
+        </article>
+        );
+      })}
 
       {zones.length > 0 && (
         <div className="flex flex-wrap items-center gap-3">
@@ -359,10 +393,20 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
           >
             {playoffExists ? "Llave armada" : "Armar llave con los clasificados"}
           </Button>
-          <Button color="primary" onPress={runPropose} isLoading={propose.isPending}>
-            Proponer horarios
-          </Button>
         </div>
+      )}
+
+      {zones.length > 0 && (
+        <Button
+          fullWidth
+          color="primary"
+          onPress={runPropose}
+          isLoading={propose.isPending}
+          startContent={<CalendarDays size={20} aria-hidden="true" />}
+          className="min-h-[48px] font-bold shadow-sm"
+        >
+          Proponer horarios
+        </Button>
       )}
 
       {proposal && proposal.pending.length > 0 && (
@@ -374,20 +418,11 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
         </div>
       )}
 
-      {data && data.matches.some((match) => match.scheduleStatus !== "unscheduled" || match.status === "pending") && (
-        <div className="space-y-2">
-          <h4 className="font-bold">Partidos de zona</h4>
-          <ul className="space-y-2">
-            {data.matches.map((match) => renderScheduleRow("zone", match, `Zona ${match.zone}`))}
-          </ul>
-        </div>
-      )}
-
       {data && data.playoff.length > 0 && (
-        <div className="space-y-2">
-          <h4 className="font-bold">Llave</h4>
-          <ul className="space-y-2">
-            {data.playoff.map((match) => renderScheduleRow("playoff", match, `Llave ronda ${match.round}`))}
+        <div className="space-y-3">
+          <h3 className="text-[11px] font-bold uppercase tracking-widest text-slate-500">Llave</h3>
+          <ul className="space-y-2.5">
+            {data.playoff.map((match) => renderMatchRow("playoff", match, `Ronda ${match.round}`))}
           </ul>
         </div>
       )}
