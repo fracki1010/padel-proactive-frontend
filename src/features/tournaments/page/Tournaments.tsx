@@ -59,9 +59,10 @@ export const Tournaments = () => {
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500 w-full">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-black text-foreground tracking-tight">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-1.5">
+          <span className="text-xs font-bold uppercase tracking-widest text-primary">Admin · Torneos</span>
+          <h1 className="text-3xl font-black text-foreground tracking-tight leading-tight">
             Torneos
           </h1>
           <p className="text-sm text-on-surface-variant">
@@ -70,7 +71,7 @@ export const Tournaments = () => {
         </div>
         <Button
           color="primary"
-          className="rounded-md font-black shadow-lg shadow-primary/20"
+          className="w-full rounded-xl font-bold shadow-sm sm:w-auto min-h-[48px]"
           startContent={<Plus size={18} />}
           onPress={openCreate}
         >
@@ -116,7 +117,7 @@ export const Tournaments = () => {
             return (
               <article
                 key={tournament._id}
-                className="rounded-lg border border-black/5 dark:border-white/5 bg-dark-200 p-4 sm:p-5 space-y-3"
+                className="space-y-3 rounded-2xl bg-surface-container-low p-4 shadow-sm sm:p-5"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -147,36 +148,38 @@ export const Tournaments = () => {
                   <span>{courtCountLabel(tournament.courts?.length ?? 0)}</span>
                 </div>
 
-                <div className="flex flex-wrap gap-2 pt-1">
+                <div className="flex items-center justify-between gap-2 border-t border-black/5 pt-3 dark:border-white/5">
                   <Button
                     size="sm"
-                    variant="flat"
+                    variant="light"
                     color="primary"
-                    startContent={<ArrowRight size={14} />}
+                    endContent={<ArrowRight size={16} />}
                     onPress={() => navigate(`/torneos/${tournament._id}`)}
                     className="font-bold"
                   >
                     Abrir
                   </Button>
-                  <Button
-                    size="sm"
-                    variant="flat"
-                    startContent={<Pencil size={14} />}
-                    onPress={() => openEdit(tournament)}
-                    className="font-bold"
-                  >
-                    Editar
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="flat"
-                    color="danger"
-                    startContent={<Trash2 size={14} />}
-                    onPress={() => handleDelete(tournament)}
-                    className="font-bold"
-                  >
-                    Eliminar
-                  </Button>
+                  <div className="flex items-center gap-1">
+                    <Button
+                      isIconOnly
+                      size="sm"
+                      variant="light"
+                      aria-label={`Editar ${tournament.name}`}
+                      onPress={() => openEdit(tournament)}
+                    >
+                      <Pencil size={16} />
+                    </Button>
+                    <Button
+                      isIconOnly
+                      size="sm"
+                      variant="light"
+                      color="danger"
+                      aria-label={`Eliminar ${tournament.name}`}
+                      onPress={() => handleDelete(tournament)}
+                    >
+                      <Trash2 size={16} />
+                    </Button>
+                  </div>
                 </div>
               </article>
             );
