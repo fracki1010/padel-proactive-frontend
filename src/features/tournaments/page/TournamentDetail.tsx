@@ -166,6 +166,7 @@ export const TournamentDetail = ({ tournamentId }: TournamentDetailProps) => {
               <Trophy size={24} aria-hidden="true" />
             </div>
             <div className="min-w-0">
+              <span className="text-xs font-bold uppercase tracking-widest text-primary">Torneo · Admin</span>
               <h1 className="truncate text-xl font-black leading-tight tracking-tight text-foreground">{tournament.name}</h1>
               <Chip size="sm" variant="flat" color={status.color} className="mt-1 font-bold">{status.label}</Chip>
             </div>
@@ -188,7 +189,7 @@ export const TournamentDetail = ({ tournamentId }: TournamentDetailProps) => {
                 Finalizar torneo
               </Button>
             )}
-            <Button variant="flat" color="danger" startContent={<XCircle size={16} />} onPress={handleCancel} isLoading={cancelTournament.isPending} className={`font-bold ${tournament.status === "draft" ? "col-span-2" : ""}`}>
+            <Button variant="bordered" color="danger" startContent={<XCircle size={16} />} onPress={handleCancel} isLoading={cancelTournament.isPending} className={`font-bold ${tournament.status === "draft" ? "col-span-2" : ""}`}>
               Cancelar torneo
             </Button>
           </div>
@@ -197,7 +198,7 @@ export const TournamentDetail = ({ tournamentId }: TournamentDetailProps) => {
 
       <Section id="seccion-resumen" title="Resumen">
         <dl className="grid grid-cols-3 gap-2.5">
-          {[["Categorías", String(categories.length)], ["Canchas", String(tournament.courts.length)], ["Fechas", `${tournament.startDate} → ${tournament.endDate}`]].map(([label, value]) => (
+          {[["Categorías", String(categories.length)], ["Canchas", String(tournament.courts.length)], ["Parejas", String(teams.filter((team) => team.status !== "withdrawn").length)]].map(([label, value]) => (
             <div key={label} className="flex flex-col items-center gap-1 rounded-2xl bg-surface-container p-3.5 text-center shadow-sm">
               <dt className="text-xs font-medium text-on-surface-variant">{label}</dt><dd className="text-xl font-black leading-none text-foreground">{value}</dd>
             </div>
