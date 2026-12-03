@@ -30,12 +30,6 @@ const SECTION_ITEMS = [
 const roundLabel = (round: number, totalRounds: number) =>
   round === totalRounds ? "Final" : round === totalRounds - 1 ? "Semifinal" : `Ronda ${round}`;
 
-const formatDate = (value: string) => {
-  const [year, month, day] = value.slice(0, 10).split("-");
-  const date = new Date(Number(year), Number(month) - 1, Number(day));
-  return date.toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
-};
-
 const MatchBox = ({
   match,
   teamNames,
@@ -112,7 +106,16 @@ const BracketPanel = ({ category }: { category: PublicCategory }) => {
   );
 };
 
+const dayLabel = (value: string) => {
+  const [year, month, day] = value.slice(0, 10).split("-");
+  const date = new Date(Number(year), Number(month) - 1, Number(day));
+  return date.toLocaleDateString("es-AR", { weekday: "short", day: "numeric", month: "numeric" });
+};
+
 const ScheduleList = ({ schedule }: { schedule: PublicScheduledMatch[] }) => {
+  const days = useMemo(() => [...new Set(schedule.map((match) => match.date))].sort(), [schedule]);
+  const [pickedDay, setPickedDay] = useState<string | null>(null);
+
   if (schedule.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-outline-variant p-8 text-center">
@@ -122,43 +125,73 @@ const ScheduleList = ({ schedule }: { schedule: PublicScheduledMatch[] }) => {
     );
   }
 
-  const byDate = new Map<string, PublicScheduledMatch[]>();
-  for (const match of schedule) {
-    if (!byDate.has(match.date)) byDate.set(match.date, []);
-    byDate.get(match.date)?.push(match);
+  const day = pickedDay && days.includes(pickedDay) ? pickedDay : days[0];
+  const dayMatches = schedule
+    .filter((match) => match.date === day)
+    .sort((a, b) => a.startTime.localeCompare(b.startTime) || a.court.localeCompare(b.court));
+
+  // One group per time window, so the phone shows what plays at the same time.
+  const slots = new Map<string, PublicScheduledMatch[]>();
+  for (const match of dayMatches) {
+    const key = `${match.startTime}-${match.endTime}`;
+    if (!slots.has(key)) slots.set(key, []);
+    slots.get(key)?.push(match);
   }
 
   return (
-    <div className="space-y-6">
-      {[...byDate.entries()].map(([date, matches]) => (
-        <section key={date}>
-          <h3 className="mb-2.5 text-sm font-bold capitalize text-on-surface-variant">{formatDate(date)}</h3>
+    <div>
+      <div role="tablist" aria-label="Día del torneo" className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1">
+        {days.map((value) => (
+          <button
+            key={value}
+            type="button"
+            role="tab"
+            aria-selected={value === day}
+            onClick={() => setPickedDay(value)}
+            className={`min-h-[44px] shrink-0 rounded-xl px-4 text-sm font-semibold capitalize ${
+              value === day ? "bg-primary text-on-primary" : "bg-surface-container text-on-surface-variant"
+            }`}
+          >
+            {dayLabel(value)}
+          </button>
+        ))}
+      </div>
+
+      {[...slots.entries()].map(([key, matches]) => (
+        <section key={key} className="mb-5">
+          <div className="mb-2 flex items-center justify-between px-1 text-sm">
+            <span className="flex items-center gap-1.5 font-bold tabular-nums">
+              <Clock size={14} aria-hidden="true" className="text-primary" />
+              {key.replace("-", " a ")}
+            </span>
+            <span className="text-xs text-on-surface-variant">
+              {matches.length === 1 ? "1 partido" : `${matches.length} partidos`}
+            </span>
+          </div>
           <ul className="space-y-2">
             {matches.map((match) => {
               const played = match.status === "played";
               return (
                 <li key={match._id} className="rounded-2xl bg-surface-container p-3.5">
-                  <div className="mb-2 flex items-center justify-between gap-2 text-xs text-on-surface-variant">
-                    <span className="flex items-center gap-1.5 font-semibold tabular-nums">
-                      <Clock size={13} aria-hidden="true" />
-                      {match.startTime} - {match.endTime}
-                    </span>
-                    <span className="flex items-center gap-1.5">
-                      <MapPin size={13} aria-hidden="true" />
+                  <div className="mb-2 flex flex-wrap items-center gap-2 text-xs font-semibold">
+                    <span className="flex items-center gap-1 rounded-lg bg-surface-container-high px-2 py-1">
+                      <MapPin size={12} aria-hidden="true" />
                       {match.court}
                     </span>
+                    <span className="rounded-lg bg-surface px-2 py-1 text-on-surface-variant">{match.phase}</span>
                   </div>
-                  <p className="text-sm font-bold text-foreground">
-                    {match.teamA} <span className="font-normal text-outline">vs</span> {match.teamB}
-                  </p>
-                  <div className="mt-2 flex items-center justify-between">
-                    <span className="text-xs text-on-surface-variant">{match.category} · {match.phase}</span>
+                  <p className="text-sm font-bold text-foreground">{match.teamA}</p>
+                  <p className="text-sm font-bold text-foreground">{match.teamB}</p>
+                  <div className="mt-2 flex items-center justify-between gap-2">
+                    <span className="text-xs text-on-surface-variant">{match.category}</span>
                     {played ? (
                       <Chip size="sm" variant="flat" color="success">
                         {match.scoreA} - {match.scoreB}
                       </Chip>
                     ) : (
-                      <Chip size="sm" variant="flat">Por jugar</Chip>
+                      <Chip size="sm" variant="flat" color="success">
+                        Confirmado
+                      </Chip>
                     )}
                   </div>
                 </li>
