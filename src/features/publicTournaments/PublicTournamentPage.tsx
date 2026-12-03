@@ -245,9 +245,9 @@ export const PublicTournamentPage = () => {
         {tab === null ? (
           <Link
             to={`/reservar/${slug}/torneos`}
-            className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-on-surface-variant"
+            className="mb-3 inline-flex min-h-[44px] -my-2 items-center gap-1.5 self-start text-sm font-semibold text-primary hover:opacity-80"
           >
-            <ArrowLeft size={16} aria-hidden="true" /> Torneos
+            <ArrowLeft size={20} aria-hidden="true" /> Volver a torneos
           </Link>
         ) : (
           <Link
@@ -258,49 +258,69 @@ export const PublicTournamentPage = () => {
           </Link>
         )}
 
-        <header className="mb-5">
-          <div className="flex items-start justify-between gap-3">
-            <h1 className="text-3xl font-black leading-tight tracking-tight">{tournament.name}</h1>
-            <Chip size="sm" variant="flat" color={tournament.status === "in_progress" ? "primary" : "success"}>
-              {tournament.status === "in_progress" ? "En curso" : "Finalizado"}
-            </Chip>
+        <header className="mb-6 flex flex-col gap-2.5">
+          <span className="text-xs font-bold uppercase tracking-wider text-primary">Torneo</span>
+          <h1 className="text-[30px] font-black leading-[1.1] tracking-tight">{tournament.name}</h1>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-0.5 text-xs font-medium text-on-surface-variant">
+            <span className="flex items-center gap-1.5">
+              <CalendarDays size={16} aria-hidden="true" className="text-primary" />
+              {tournament.startDate.slice(0, 10).split("-").reverse().join("/")}
+              {tournament.endDate.slice(0, 10) !== tournament.startDate.slice(0, 10) &&
+                ` → ${tournament.endDate.slice(0, 10).split("-").reverse().join("/")}`}
+            </span>
+            {tournament.courts.length > 0 && (
+              <span className="flex items-center gap-1.5">
+                <MapPin size={16} aria-hidden="true" className="text-primary" />
+                {tournament.courts.join(", ")}
+              </span>
+            )}
           </div>
-          <p className="mt-2 flex items-center gap-1.5 text-sm text-on-surface-variant">
-            <CalendarDays size={14} aria-hidden="true" />
-            {tournament.startDate.slice(0, 10).split("-").reverse().join("/")}
-            {tournament.endDate.slice(0, 10) !== tournament.startDate.slice(0, 10) &&
-              ` → ${tournament.endDate.slice(0, 10).split("-").reverse().join("/")}`}
-          </p>
-          {tournament.courts.length > 0 && (
-            <p className="mt-1 flex items-center gap-1.5 text-sm text-on-surface-variant">
-              <MapPin size={14} aria-hidden="true" />
-              {tournament.courts.join(", ")}
-            </p>
-          )}
+          <div className="pt-1">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold ${
+                tournament.status === "in_progress" ? "bg-primary/15 text-primary" : "bg-emerald-500/15 text-emerald-700"
+              }`}
+            >
+              <span className={`h-1.5 w-1.5 rounded-full ${tournament.status === "in_progress" ? "bg-primary" : "bg-emerald-600"}`} />
+              {tournament.status === "in_progress" ? "En curso" : "Finalizado"}
+            </span>
+          </div>
         </header>
 
         {tab === null && (
-          <nav aria-label="Secciones del torneo">
-            <ul className="space-y-2.5">
-              {SECTION_ITEMS.map((item) => (
-                <li key={item.key}>
-                  <Link
-                    to={`?seccion=${item.key}`}
-                    className="flex items-center gap-4 rounded-2xl bg-surface-container p-4 transition-colors hover:bg-surface-container-high"
-                  >
-                    <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary">
-                      <item.icon size={22} aria-hidden="true" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-bold text-foreground">{item.title}</span>
-                      <span className="mt-0.5 block text-xs text-on-surface-variant">{item.description}</span>
-                    </span>
-                    <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-outline" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
+          <>
+            <nav aria-label="Secciones del torneo">
+              <ul className="flex flex-col gap-3">
+                {SECTION_ITEMS.map((item) => (
+                  <li key={item.key}>
+                    <Link
+                      to={`?seccion=${item.key}`}
+                      className="group flex items-center gap-3.5 rounded-2xl bg-surface-container-low p-4 shadow-sm transition-all hover:bg-surface-container active:scale-[0.99]"
+                    >
+                      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary">
+                        <item.icon size={24} aria-hidden="true" />
+                      </span>
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className="text-base font-bold leading-snug text-foreground">{item.title}</span>
+                        <span className="line-clamp-2 text-xs text-on-surface-variant">{item.description}</span>
+                      </span>
+                      <ChevronRight size={22} aria-hidden="true" className="shrink-0 text-on-surface-variant transition-transform group-hover:translate-x-0.5" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            <div className="mt-6 flex flex-col items-center gap-2">
+              <Link
+                to={`/reservar/${slug}/torneos/${id}/mis-horarios`}
+                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-background px-4 text-sm font-bold text-primary shadow-[inset_0_0_0_1.5px_currentColor] transition-all hover:bg-primary/5 active:scale-[0.99]"
+              >
+                <Clock size={20} aria-hidden="true" />
+                Mis horarios
+              </Link>
+              <p className="text-center text-xs text-on-surface-variant">Cargá los horarios en que no podés jugar.</p>
+            </div>
+          </>
         )}
 
         {tab === "llaves" && (
