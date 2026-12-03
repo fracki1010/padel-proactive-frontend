@@ -122,11 +122,14 @@ export const PublicRankingPage = () => {
   const [query, setQuery] = useState("");
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
-  const filtered = useMemo(() => {
-    const term = query.trim().toLowerCase();
-    return term ? rows.filter((row) => row.name.toLowerCase().includes(term)) : rows;
-  }, [rows, query]);
+  const term = query.trim().toLowerCase();
+  const filtered = useMemo(
+    () => (term ? rows.filter((row) => row.name.toLowerCase().includes(term)) : rows),
+    [rows, term],
+  );
 
+  // The podium already shows the top three, so the list starts at rank 4 unless a search is active.
+  const listRows = term ? filtered : filtered.slice(3);
   const topThree = rows.slice(0, 3);
 
   return (
@@ -191,7 +194,7 @@ export const PublicRankingPage = () => {
             </div>
 
             <ul className="mt-3 space-y-2">
-              {filtered.map((row) => (
+              {listRows.map((row) => (
                 <PlayerRow
                   key={row.userId}
                   row={row}
