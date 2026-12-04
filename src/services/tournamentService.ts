@@ -281,6 +281,7 @@ export interface PickScheduledResponse {
 
 export interface ProposalSummary {
   proposed: number;
+  unverified: number;
   pending: { kind: ScheduleKind; matchId: string; reason: string }[];
 }
 

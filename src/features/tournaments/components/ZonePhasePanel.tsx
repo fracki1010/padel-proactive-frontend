@@ -146,7 +146,8 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
     propose.mutate(undefined, {
       onSuccess: (summary) => {
         setProposal(summary);
-        setFeedback({ tone: "success", text: `${summary.proposed} horarios propuestos, ${summary.pending.length} pendientes.` });
+        const warning = summary.unverified > 0 ? ` ${summary.unverified} con disponibilidad incompleta: revisalos antes de confirmar.` : "";
+        setFeedback({ tone: "success", text: `${summary.proposed} horarios propuestos, ${summary.pending.length} pendientes.${warning}` });
       },
       onError: (error) => reportError(error, "No pudimos proponer horarios."),
     });
@@ -279,6 +280,15 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
           })}
           onPropose={runPropose}
         />
+      )}
+
+      {proposal && proposal.unverified > 0 && (
+        <div className="rounded-xl bg-warning/10 p-3 text-sm">
+          <p className="font-semibold">Horarios propuestos con disponibilidad incompleta.</p>
+          <p className="text-xs text-on-surface-variant">
+            {proposal.unverified} partidos tienen una pareja que no cargó todos sus horarios. Confirmalos solo si esa pareja puede jugar.
+          </p>
+        </div>
       )}
 
       {proposal && proposal.pending.length > 0 && (
