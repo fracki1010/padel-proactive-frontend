@@ -409,7 +409,7 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
           <ul className="space-y-2.5">
             {data.playoff.map((match) => (
               <li key={match._id} className="space-y-1 rounded-xl bg-default-100 p-3 text-sm">
-                <p className="text-xs font-bold text-primary">Ronda {match.round}</p>
+                <p className="text-xs font-bold text-primary dark:text-primary-400">Ronda {match.round}</p>
                 <p className="text-xs font-bold text-foreground">{teamName(match.teamA)} vs {teamName(match.teamB)}</p>
                 <p className="text-xs text-on-surface-variant">{match.status === "played" ? "Jugado" : "Pendiente"}</p>
               </li>

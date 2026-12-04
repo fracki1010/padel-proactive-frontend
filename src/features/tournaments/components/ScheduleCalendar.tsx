@@ -116,7 +116,7 @@ export const ScheduleCalendar = ({
     <li key={match.id} className="space-y-3 rounded-xl bg-default-100 p-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-primary">{match.label}</p>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-primary dark:text-primary-400">{match.label}</p>
           <p className="text-sm font-semibold text-foreground">{match.teams}</p>
           {match.date && match.startTime && (
             <p className="text-xs text-on-surface-variant">{formatDay(match.date)} · {match.startTime}</p>
@@ -128,7 +128,7 @@ export const ScheduleCalendar = ({
               Confirmar
             </Button>
           )}
-          <Button size="sm" variant="flat" className="text-primary" onPress={() => onStartPick(match.kind, match.id)}>
+          <Button size="sm" variant="flat" className="text-primary dark:text-primary-400" onPress={() => onStartPick(match.kind, match.id)}>
             Elegir horario
           </Button>
         </div>
