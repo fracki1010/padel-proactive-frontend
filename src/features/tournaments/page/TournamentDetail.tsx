@@ -1,9 +1,12 @@
 import {
   addToast, Button, Chip, Select, SelectItem, Spinner,
 } from "@heroui/react";
-import { ArrowLeft, CalendarRange, CheckCircle2, MapPin, Trophy, XCircle } from "lucide-react";
+import {
+  ArrowLeft, CalendarClock, CalendarRange, CheckCircle2, ChevronRight, GitBranch, Layers, MapPin, Trophy, Users, XCircle,
+  type LucideIcon,
+} from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams, Link } from "react-router-dom";
 
 import { fieldSelectClassNames } from "../../../components/ui/fieldStyles";
 import { useConfirm } from "../../../hooks/useConfirm";
@@ -30,12 +33,16 @@ type TournamentDetailProps = { tournamentId: string };
 
 type TournamentSection = "categorias" | "parejas" | "llaves" | "programacion";
 
-const SECTION_ITEMS: { key: TournamentSection; label: string }[] = [
-  { key: "categorias", label: "Categorías" },
-  { key: "parejas", label: "Parejas" },
-  { key: "llaves", label: "Llaves" },
-  { key: "programacion", label: "Programación" },
+// Each section is its own screen, addressed as /torneos/:id/<section>.
+const SECTION_ITEMS: { key: TournamentSection; title: string; description: string; icon: LucideIcon }[] = [
+  { key: "categorias", title: "Categorías", description: "Armá y editá las categorías del torneo", icon: Layers },
+  { key: "parejas", title: "Parejas", description: "Inscribí y gestioná las parejas de cada categoría", icon: Users },
+  { key: "llaves", title: "Llaves", description: "Cuadro de eliminación y resultados", icon: GitBranch },
+  { key: "programacion", title: "Programación", description: "Zonas, horarios y cancha de cada partido", icon: CalendarClock },
 ];
+
+const isSection = (value: string): value is TournamentSection =>
+  SECTION_ITEMS.some((item) => item.key === value);
 
 const Section = ({ id, title, children }: { id: string; title: string; children: ReactNode }) => (
   <section id={id} className="scroll-mt-4 space-y-3">
@@ -67,16 +74,24 @@ const CategoryPicker = ({ categories, categoryId, onChange }: {
 
 export const TournamentDetail = ({ tournamentId }: TournamentDetailProps) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const confirm = useConfirm();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { data: tournament, isLoading, isError } = useTournament(tournamentId);
   const { data: categoriesData } = useCategories(tournamentId);
   const { data: courtsData } = useCourts();
   const activateTournament = useActivateTournament();
   const completeTournament = useCompleteTournament();
   const cancelTournament = useCancelTournament();
-  const [selectedCategoryId, setSelectedCategoryId] = useState("");
   const [conflicts, setConflicts] = useState<TournamentConflict[] | null>(null);
-  const [activeSection, setActiveSection] = useState<TournamentSection>("categorias");
+
+  // The screen is the third path segment; no segment means the tournament summary.
+  const segment = location.pathname.split("/").filter(Boolean)[2] ?? "";
+  const section: TournamentSection | null = isSection(segment) ? segment : null;
+
+  // The selected category travels in the URL, so it survives reloads and back navigation.
+  const selectedCategoryId = searchParams.get("categoria") ?? "";
+  const setSelectedCategoryId = (categoryId: string) => setSearchParams({ categoria: categoryId }, { replace: true });
 
   const categories = categoriesData ?? [];
   const courts = courtsData?.data ?? [];
@@ -84,6 +99,9 @@ export const TournamentDetail = ({ tournamentId }: TournamentDetailProps) => {
   const activeCategory = categories.find((category) => category._id === activeCategoryId);
   const { data: teamsData } = useTeams(tournamentId, activeCategoryId, true);
   const teams = teamsData ?? [];
+  // Teams are loaded for the selected category only, so the tile names it.
+  const teamsTileLabel = `Parejas${activeCategory ? ` · ${activeCategory.name}` : ""}`;
+  const teamsTileValue = teamsData ? String(teams.filter((team) => team.status !== "withdrawn").length) : "…";
 
   const handleActivate = async () => {
     const confirmed = await confirm("Al activar el torneo sus canchas quedarán bloqueadas. Las reservas existentes no se cancelan.", { title: "Activar torneo", confirmText: "Activar" });
@@ -131,9 +149,7 @@ export const TournamentDetail = ({ tournamentId }: TournamentDetailProps) => {
   };
 
   const handleManageTeams = (categoryId: string) => {
-    setSelectedCategoryId(categoryId);
-    setActiveSection("parejas");
-    document.getElementById("seccion-menu")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    navigate(`/torneos/${tournamentId}/parejas?categoria=${categoryId}`);
   };
 
   if (isLoading) return <div className="flex justify-center py-20"><Spinner color="primary" /></div>;
@@ -153,11 +169,99 @@ export const TournamentDetail = ({ tournamentId }: TournamentDetailProps) => {
 
   const status = TOURNAMENT_STATUS_META[tournament.status];
 
+  if (section) {
+    const current = SECTION_ITEMS.find((item) => item.key === section);
+    return (
+      <div className="space-y-6 animate-in fade-in duration-300">
+        <Link to={`/torneos/${tournamentId}`} className="inline-flex min-h-[44px] -my-2 items-center gap-1.5 self-start text-sm font-semibold text-primary hover:opacity-80">
+          <ArrowLeft size={18} aria-hidden="true" /> Volver al torneo
+        </Link>
+        <div className="flex items-center gap-2.5">
+          <h1 className="text-2xl font-black tracking-tight text-foreground">{current?.title}</h1>
+          <span className="truncate text-sm text-on-surface-variant">· {tournament.name}</span>
+        </div>
+
+        {section === "categorias" && (
+          <CategoryList tournamentId={tournamentId} onManageTeams={handleManageTeams} />
+        )}
+
+        {section !== "categorias" && (
+          <div className="space-y-3">
+            <p className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">Categoría</p>
+            <CategoryPicker categories={categories} categoryId={activeCategoryId} onChange={setSelectedCategoryId} />
+          </div>
+        )}
+
+        {section === "parejas" && (
+          <Section id="seccion-parejas" title="Parejas">
+            {activeCategoryId && (
+              <TeamList
+                key={activeCategoryId} tournamentId={tournamentId} categoryId={activeCategoryId}
+                categoryName={activeCategory?.name ?? "la categoría"} maxTeams={activeCategory?.maxTeams}
+              />
+            )}
+          </Section>
+        )}
+
+        {section === "llaves" && (
+          <>
+            <Section id="seccion-llaves" title="Llaves">
+              {activeCategory && (
+                <BracketView
+                  tournamentId={tournamentId} tournament={tournament}
+                  category={activeCategory} teams={teams}
+                />
+              )}
+            </Section>
+            <Section id="seccion-ranking" title="Ranking">
+              {activeCategoryId && <CategoryRanking tournamentId={tournamentId} categoryId={activeCategoryId} />}
+            </Section>
+          </>
+        )}
+
+        {section === "programacion" && (
+          <>
+            <Section id="seccion-programacion" title="Programación">
+              {activeCategory && (
+                <>
+                  <ZonePhasePanel tournament={tournament} categoryId={activeCategory._id} courts={courts} />
+                  <MatchList
+                    mode="schedule" tournamentId={tournamentId} tournament={tournament}
+                    category={activeCategory} teams={teams}
+                  />
+                </>
+              )}
+            </Section>
+            <Section id="seccion-resultados" title="Resultados">
+              {activeCategory && (
+                <MatchList
+                  mode="results" tournamentId={tournamentId} tournament={tournament}
+                  category={activeCategory} teams={teams}
+                />
+              )}
+            </Section>
+          </>
+        )}
+
+        <TournamentConflictsModal
+          isOpen={Boolean(conflicts)}
+          conflicts={conflicts}
+          courts={courts}
+          onClose={() => setConflicts(null)}
+          onConfirm={handleConfirmConflicts}
+          isLoading={activateTournament.isPending}
+          description="Activar el torneo bloqueará las canchas, pero no cancelará estas reservas. Revisalas antes de continuar."
+          confirmText="Activar de todos modos"
+        />
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-8 animate-in fade-in duration-300">
-      <Button variant="flat" startContent={<ArrowLeft size={16} />} onPress={() => navigate("/torneos")} className="font-bold">
-        Volver a torneos
-      </Button>
+    <div className="space-y-6 animate-in fade-in duration-300">
+      <Link to="/torneos" className="inline-flex min-h-[44px] -my-2 items-center gap-1.5 self-start text-sm font-semibold text-primary hover:opacity-80">
+        <ArrowLeft size={18} aria-hidden="true" /> Volver a torneos
+      </Link>
 
       <header className="flex flex-col gap-3 rounded-2xl bg-surface-container-low p-4 shadow-sm">
         <div className="flex items-start justify-between gap-3">
@@ -196,97 +300,36 @@ export const TournamentDetail = ({ tournamentId }: TournamentDetailProps) => {
         )}
       </header>
 
-      <Section id="seccion-resumen" title="Resumen">
-        <dl className="grid grid-cols-3 gap-2.5">
-          {[["Categorías", String(categories.length)], ["Canchas", String(tournament.courts.length)], ["Parejas", String(teams.filter((team) => team.status !== "withdrawn").length)]].map(([label, value]) => (
-            <div key={label} className="flex flex-col items-center gap-1 rounded-2xl bg-surface-container p-3.5 text-center shadow-sm">
-              <dt className="text-xs font-medium text-on-surface-variant">{label}</dt><dd className="text-xl font-black leading-none text-foreground">{value}</dd>
-            </div>
+      <dl className="grid grid-cols-3 gap-2.5">
+        {[["Categorías", String(categories.length)], ["Canchas", String(tournament.courts.length)], [teamsTileLabel, teamsTileValue]].map(([label, value]) => (
+          <div key={label} className="flex flex-col items-center gap-1 rounded-2xl bg-surface-container p-3.5 text-center shadow-sm">
+            <dt className="text-xs font-medium text-on-surface-variant">{label}</dt><dd className="text-xl font-black leading-none text-foreground">{value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <nav aria-label="Secciones del torneo">
+        <p className="mb-3 px-1 text-[11px] font-bold uppercase tracking-widest text-on-surface-variant">Secciones</p>
+        <ul className="flex flex-col gap-3">
+          {SECTION_ITEMS.map((item) => (
+            <li key={item.key}>
+              <Link
+                to={`/torneos/${tournamentId}/${item.key}`}
+                className="group flex items-center gap-3.5 rounded-2xl bg-surface-container-low p-4 shadow-sm transition-all hover:bg-surface-container active:scale-[0.99]"
+              >
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary">
+                  <item.icon size={24} aria-hidden="true" />
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="text-base font-bold leading-snug text-foreground">{item.title}</span>
+                  <span className="line-clamp-2 text-xs text-on-surface-variant">{item.description}</span>
+                </span>
+                <ChevronRight size={22} aria-hidden="true" className="shrink-0 text-on-surface-variant transition-transform group-hover:translate-x-0.5" />
+              </Link>
+            </li>
           ))}
-        </dl>
-      </Section>
-
-      <nav id="seccion-menu" aria-label="Secciones del torneo" className="sticky top-0 z-10 grid grid-cols-2 gap-2 bg-background/95 py-2 backdrop-blur sm:grid-cols-4">
-        {SECTION_ITEMS.map((item) => {
-          const isActive = activeSection === item.key;
-          return (
-            <Button
-              key={item.key}
-              color={isActive ? "primary" : "default"}
-              variant={isActive ? "solid" : "flat"}
-              aria-current={isActive ? "page" : undefined}
-              onPress={() => setActiveSection(item.key)}
-              className="font-bold"
-            >
-              {item.label}
-            </Button>
-          );
-        })}
+        </ul>
       </nav>
-
-      {activeSection === "categorias" && (
-        <Section id="seccion-categorias" title="Categorías">
-          <CategoryList tournamentId={tournamentId} onManageTeams={handleManageTeams} />
-        </Section>
-      )}
-
-      {activeSection !== "categorias" && (
-        <div className="space-y-3">
-          <p className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">Categoría</p>
-          <CategoryPicker categories={categories} categoryId={activeCategoryId} onChange={setSelectedCategoryId} />
-        </div>
-      )}
-
-      {activeSection === "parejas" && (
-        <Section id="seccion-parejas" title="Parejas">
-          {activeCategoryId && (
-            <TeamList
-              key={activeCategoryId} tournamentId={tournamentId} categoryId={activeCategoryId}
-              categoryName={activeCategory?.name ?? "la categoría"} maxTeams={activeCategory?.maxTeams}
-            />
-          )}
-        </Section>
-      )}
-
-      {activeSection === "llaves" && (
-        <>
-          <Section id="seccion-llaves" title="Llaves">
-            {activeCategory && (
-              <BracketView
-                tournamentId={tournamentId} tournament={tournament}
-                category={activeCategory} teams={teams}
-              />
-            )}
-          </Section>
-          <Section id="seccion-ranking" title="Ranking">
-            {activeCategoryId && <CategoryRanking tournamentId={tournamentId} categoryId={activeCategoryId} />}
-          </Section>
-        </>
-      )}
-
-      {activeSection === "programacion" && (
-        <>
-          <Section id="seccion-programacion" title="Programación">
-            {activeCategory && (
-              <>
-                <ZonePhasePanel tournament={tournament} categoryId={activeCategory._id} courts={courts} />
-                <MatchList
-                  mode="schedule" tournamentId={tournamentId} tournament={tournament}
-                  category={activeCategory} teams={teams}
-                />
-              </>
-            )}
-          </Section>
-          <Section id="seccion-resultados" title="Resultados">
-            {activeCategory && (
-              <MatchList
-                mode="results" tournamentId={tournamentId} tournament={tournament}
-                category={activeCategory} teams={teams}
-              />
-            )}
-          </Section>
-        </>
-      )}
 
       <TournamentConflictsModal
         isOpen={Boolean(conflicts)}
