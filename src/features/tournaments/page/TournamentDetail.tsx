@@ -223,13 +223,7 @@ export const TournamentDetail = ({ tournamentId }: TournamentDetailProps) => {
           <>
             <Section id="seccion-programacion" title="Programación">
               {activeCategory && (
-                <>
-                  <ZonePhasePanel tournament={tournament} categoryId={activeCategory._id} courts={courts} />
-                  <MatchList
-                    mode="schedule" tournamentId={tournamentId} tournament={tournament}
-                    category={activeCategory} teams={teams}
-                  />
-                </>
+                <ZonePhasePanel tournament={tournament} categoryId={activeCategory._id} courts={courts} />
               )}
             </Section>
             <Section id="seccion-resultados" title="Resultados">

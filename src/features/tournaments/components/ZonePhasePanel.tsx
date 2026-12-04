@@ -1,5 +1,5 @@
 import { Button, Input, Select, SelectItem } from "@heroui/react";
-import { CalendarDays, CalendarX, ChevronDown, Clock } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 
 import { fieldSelectClassNames } from "../../../components/ui/fieldStyles";
@@ -24,6 +24,7 @@ import {
   useUpdateTournament,
   useZones,
 } from "../hooks/useTournaments";
+import { ScheduleCalendar, type CalendarMatch } from "./ScheduleCalendar";
 
 interface ZonePhasePanelProps {
   tournament: Tournament;
@@ -36,10 +37,16 @@ type Feedback = { tone: "success" | "danger"; text: string } | null;
 const feedbackClass = (tone: "success" | "danger") =>
   tone === "success" ? "text-success" : "text-danger";
 
-const dayLabel = (value: string | null) => {
-  if (!value) return "";
-  const [year, month, day] = value.slice(0, 10).split("-");
-  return `${day}/${month}/${year}`;
+// Every calendar day from start to end (inclusive), as YYYY-MM-DD.
+const listDays = (start: string, end: string): string[] => {
+  const days: string[] = [];
+  const last = end.slice(0, 10);
+  const cursor = new Date(`${start.slice(0, 10)}T00:00:00Z`);
+  while (cursor.toISOString().slice(0, 10) <= last && days.length < 62) {
+    days.push(cursor.toISOString().slice(0, 10));
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  }
+  return days;
 };
 
 // Admin-side zone format, zone standings, zone results, playoff and the
@@ -76,7 +83,31 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
   const playoffExists = (data?.playoff.length ?? 0) > 0;
   // First zone opens by default; "" means the admin closed every zone.
   const activeZone = openZone ?? zones[0]?.name ?? null;
-  const courtNameOf = (id: string | null) => courts.find((court) => court._id === id)?.name ?? "Cancha";
+
+  const calendarMatches: CalendarMatch[] = [
+    ...(data?.matches ?? []).map((match) => ({
+      id: match._id,
+      kind: "zone" as const,
+      label: `Zona ${match.zone}`,
+      teams: `${teamName(match.teamA)} vs ${teamName(match.teamB)}`,
+      scheduleStatus: match.scheduleStatus,
+      played: match.status === "played",
+      date: match.date ? match.date.slice(0, 10) : null,
+      startTime: match.startTime,
+      court: match.court,
+    })),
+    ...(data?.playoff ?? []).map((match) => ({
+      id: match._id,
+      kind: "playoff" as const,
+      label: `Ronda ${match.round}`,
+      teams: `${teamName(match.teamA)} vs ${teamName(match.teamB)}`,
+      scheduleStatus: match.scheduleStatus,
+      played: match.status === "played",
+      date: match.date ? match.date.slice(0, 10) : null,
+      startTime: match.startTime,
+      court: match.court,
+    })),
+  ];
 
   const reportError = (error: unknown, fallback: string) =>
     setFeedback({ tone: "danger", text: getErrorMessage(error, fallback) });
@@ -136,87 +167,72 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
     );
   };
 
-  // One match card, styled as in the Stitch screen "Zonas y programación - Admin".
-  // Zone matches also carry the result form; playoff matches only the schedule.
-  const renderMatchRow = (
-    kind: ScheduleKind,
-    row: { _id: string; teamA: string; teamB: string; scheduleStatus: string; date: string | null; startTime: string | null; court: string | null },
-    label: string | null,
-    zoneMatch?: ZoneMatchRow,
-  ) => {
-    const draft = scores[row._id] ?? { setsA: "", setsB: "", gamesA: "", gamesB: "" };
-    const scheduled = row.scheduleStatus === "confirmed" || row.scheduleStatus === "proposed";
-    const scheduleText = {
-      confirmed: `Confirmado · ${dayLabel(row.date)} ${row.startTime} · ${courtNameOf(row.court)}`,
-      proposed: `Propuesto · ${dayLabel(row.date)} ${row.startTime} · ${courtNameOf(row.court)}`,
-      pending: "Pendiente",
-      unscheduled: "Sin horario asignado",
-    }[row.scheduleStatus] ?? "Sin horario asignado";
+  // Zone match row: teams and the result form. Scheduling lives in the calendar.
+  const renderResultRow = (match: ZoneMatchRow) => {
+    const draft = scores[match._id] ?? { setsA: "", setsB: "", gamesA: "", gamesB: "" };
 
     return (
-      <li key={row._id} className="space-y-3 rounded-xl bg-background-light p-3 text-sm">
-        {label && <p className="text-xs font-bold text-primary">{label}</p>}
-        <p className="text-xs font-bold text-slate-900">{teamName(row.teamA)} vs {teamName(row.teamB)}</p>
+      <li key={match._id} className="space-y-3 rounded-xl bg-background-light p-3 text-sm">
+        <p className="text-xs font-bold text-slate-900">{teamName(match.teamA)} vs {teamName(match.teamB)}</p>
 
-        {zoneMatch && (zoneMatch.status === "played" ? (
-          <p className="text-xs text-slate-600">Resultado: {zoneMatch.setsA} - {zoneMatch.setsB} sets</p>
+        {match.status === "played" ? (
+          <p className="text-xs text-slate-600">Resultado: {match.setsA} - {match.setsB} sets</p>
         ) : (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-            <Input aria-label="Sets de la pareja A" type="number" min={0} max={9} value={draft.setsA} onValueChange={(value) => setScores({ ...scores, [row._id]: { ...draft, setsA: value } })} />
-            <Input aria-label="Sets de la pareja B" type="number" min={0} max={9} value={draft.setsB} onValueChange={(value) => setScores({ ...scores, [row._id]: { ...draft, setsB: value } })} />
-            <Input aria-label="Juegos de la pareja A (opcional)" type="number" min={0} value={draft.gamesA} onValueChange={(value) => setScores({ ...scores, [row._id]: { ...draft, gamesA: value } })} placeholder="Juegos A" />
-            <Input aria-label="Juegos de la pareja B (opcional)" type="number" min={0} value={draft.gamesB} onValueChange={(value) => setScores({ ...scores, [row._id]: { ...draft, gamesB: value } })} placeholder="Juegos B" />
-            <Button color="primary" variant="flat" onPress={() => saveResult(zoneMatch)} isDisabled={draft.setsA === "" || draft.setsB === ""}>
+            <Input aria-label="Sets de la pareja A" type="number" min={0} max={9} value={draft.setsA} onValueChange={(value) => setScores({ ...scores, [match._id]: { ...draft, setsA: value } })} />
+            <Input aria-label="Sets de la pareja B" type="number" min={0} max={9} value={draft.setsB} onValueChange={(value) => setScores({ ...scores, [match._id]: { ...draft, setsB: value } })} />
+            <Input aria-label="Juegos de la pareja A (opcional)" type="number" min={0} value={draft.gamesA} onValueChange={(value) => setScores({ ...scores, [match._id]: { ...draft, gamesA: value } })} placeholder="Juegos A" />
+            <Input aria-label="Juegos de la pareja B (opcional)" type="number" min={0} value={draft.gamesB} onValueChange={(value) => setScores({ ...scores, [match._id]: { ...draft, gamesB: value } })} placeholder="Juegos B" />
+            <Button color="primary" variant="flat" onPress={() => saveResult(match)} isDisabled={draft.setsA === "" || draft.setsB === ""}>
               Guardar
             </Button>
-          </div>
-        ))}
-
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 pt-2.5">
-          <p className="flex min-w-0 items-center gap-1.5 text-xs text-slate-600">
-            {scheduled ? <Clock size={15} className="shrink-0 text-primary" aria-hidden="true" /> : <CalendarX size={15} className="shrink-0 text-slate-400" aria-hidden="true" />}
-            <span>{scheduleText}</span>
-          </p>
-          <div className="flex shrink-0 gap-2">
-            {row.scheduleStatus === "proposed" && (
-              <Button size="sm" color="primary" onPress={() => confirm.mutate({ kind, matchId: row._id }, {
-                onSuccess: () => setFeedback({ tone: "success", text: "Horario confirmado." }),
-                onError: (error) => reportError(error, "No pudimos confirmar el horario."),
-              })}>
-                Confirmar
-              </Button>
-            )}
-            <Button size="sm" variant="flat" className="text-primary" onPress={() => setPicking(picking?.matchId === row._id ? null : { kind, matchId: row._id })}>
-              Elegir horario
-            </Button>
-          </div>
-        </div>
-
-        {picking?.matchId === row._id && (
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <Input aria-label="Día" type="date" value={pickForm.date} onValueChange={(date) => setPickForm({ ...pickForm, date })} />
-            <Input aria-label="Hora de inicio" type="time" value={pickForm.startTime} onValueChange={(startTime) => setPickForm({ ...pickForm, startTime })} />
-            <select
-              aria-label="Cancha"
-              value={pickForm.court}
-              onChange={(event) => setPickForm({ ...pickForm, court: event.target.value })}
-              className="rounded-lg bg-white px-3 py-2 text-sm"
-            >
-              <option value="">Elegí cancha</option>
-              {courts.filter((court) => tournament.courts.includes(court._id)).map((court) => (
-                <option key={court._id} value={court._id}>{court.name}</option>
-              ))}
-            </select>
-            <div className="sm:col-span-3">
-              <Button size="sm" color="primary" isDisabled={!pickForm.court} onPress={() => submitPick(kind, row._id)}>
-                Guardar horario
-              </Button>
-            </div>
           </div>
         )}
       </li>
     );
   };
+
+  const saveFormatRow = (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+      <Select
+        aria-label="Formato de zonas"
+        label="Formato de zonas"
+        selectedKeys={[zoneFormatInput]}
+        onSelectionChange={(keys) => {
+          const [key] = Array.from(keys);
+          if (key) setZoneFormatInput(String(key) as TournamentZoneFormat);
+        }}
+        variant="bordered"
+        classNames={fieldSelectClassNames.lg}
+        description={zoneFormatInput === "rounds" ? "Zonas de 4: dos rondas y cruces, luego octavos" : "Zonas de 3: todos contra todos, luego cuartos"}
+      >
+        <SelectItem key="round_robin">Todos contra todos (zonas de 3)</SelectItem>
+        <SelectItem key="rounds">Rondas cruzadas (zonas de 4)</SelectItem>
+      </Select>
+      <Input
+        label="Cantidad de zonas"
+        type="number"
+        min={1}
+        max={26}
+        value={zoneCountInput}
+        onValueChange={setZoneCountInput}
+        description="Vacío = sin fase de zonas"
+      />
+      <Input
+        label="Duración del partido (min)"
+        type="number"
+        min={30}
+        max={240}
+        value={durationInput}
+        onValueChange={setDurationInput}
+      />
+      <div className="flex items-end">
+        <Button color="primary" variant="flat" onPress={saveFormat} isLoading={updateTournament.isPending}>
+          Guardar formato
+        </Button>
+      </div>
+    </div>
+  );
 
   return (
     <section className="space-y-5">
@@ -227,45 +243,7 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
         </p>
       </header>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-        <Select
-          aria-label="Formato de zonas"
-          label="Formato de zonas"
-          selectedKeys={[zoneFormatInput]}
-          onSelectionChange={(keys) => {
-            const [key] = Array.from(keys);
-            if (key) setZoneFormatInput(String(key) as TournamentZoneFormat);
-          }}
-          variant="bordered"
-          classNames={fieldSelectClassNames.lg}
-          description={zoneFormatInput === "rounds" ? "Zonas de 4: dos rondas y cruces, luego octavos" : "Zonas de 3: todos contra todos, luego cuartos"}
-        >
-          <SelectItem key="round_robin">Todos contra todos (zonas de 3)</SelectItem>
-          <SelectItem key="rounds">Rondas cruzadas (zonas de 4)</SelectItem>
-        </Select>
-        <Input
-          label="Cantidad de zonas"
-          type="number"
-          min={1}
-          max={26}
-          value={zoneCountInput}
-          onValueChange={setZoneCountInput}
-          description="Vacío = sin fase de zonas"
-        />
-        <Input
-          label="Duración del partido (min)"
-          type="number"
-          min={30}
-          max={240}
-          value={durationInput}
-          onValueChange={setDurationInput}
-        />
-        <div className="flex items-end">
-          <Button color="primary" variant="flat" onPress={saveFormat} isLoading={updateTournament.isPending}>
-            Guardar formato
-          </Button>
-        </div>
-      </div>
+      {saveFormatRow}
 
       {feedback && <p role="status" className={`text-sm font-semibold ${feedbackClass(feedback.tone)}`}>{feedback.text}</p>}
 
@@ -280,6 +258,35 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
           })} isDisabled={!tournament.zoneCount}>
             Armar zonas
           </Button>
+        </div>
+      )}
+
+      {zones.length > 0 && (
+        <ScheduleCalendar
+          days={listDays(tournament.startDate, tournament.endDate)}
+          courts={courts.filter((court) => tournament.courts.includes(court._id))}
+          matches={calendarMatches}
+          picking={picking}
+          pickForm={pickForm}
+          isPicking={pick.isPending}
+          isProposing={propose.isPending}
+          onStartPick={(kind, matchId) => setPicking(picking?.matchId === matchId ? null : { kind, matchId })}
+          onPickFormChange={setPickForm}
+          onSubmitPick={submitPick}
+          onConfirm={(kind, matchId) => confirm.mutate({ kind, matchId }, {
+            onSuccess: () => setFeedback({ tone: "success", text: "Horario confirmado." }),
+            onError: (error) => reportError(error, "No pudimos confirmar el horario."),
+          })}
+          onPropose={runPropose}
+        />
+      )}
+
+      {proposal && proposal.pending.length > 0 && (
+        <div className="rounded-xl bg-warning/10 p-3 text-sm">
+          <p className="font-semibold">Partidos pendientes: elegí un horario a mano.</p>
+          <p className="text-xs text-on-surface-variant">
+            Motivo: {proposal.pending.map((item) => (item.reason === "no_court" ? "sin cancha libre" : "sin horario común")).join(" · ")}
+          </p>
         </div>
       )}
 
@@ -369,9 +376,9 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
           )}
 
           <div className="space-y-2.5">
-            <h3 className="text-[11px] font-bold uppercase tracking-widest text-slate-500">Partidos</h3>
+            <h3 className="text-[11px] font-bold uppercase tracking-widest text-slate-500">Resultados</h3>
             <ul className="space-y-2.5">
-              {data?.matches.filter((match) => match.zone === zone.name).map((match) => renderMatchRow("zone", match, null, match))}
+              {data?.matches.filter((match) => match.zone === zone.name).map((match) => renderResultRow(match))}
             </ul>
           </div>
         </div>
@@ -396,33 +403,17 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
         </div>
       )}
 
-      {zones.length > 0 && (
-        <Button
-          fullWidth
-          color="primary"
-          onPress={runPropose}
-          isLoading={propose.isPending}
-          startContent={<CalendarDays size={20} aria-hidden="true" />}
-          className="min-h-[48px] font-bold shadow-sm"
-        >
-          Proponer horarios
-        </Button>
-      )}
-
-      {proposal && proposal.pending.length > 0 && (
-        <div className="rounded-xl bg-warning/10 p-3 text-sm">
-          <p className="font-semibold">Partidos pendientes: elegí un horario a mano.</p>
-          <p className="text-xs text-on-surface-variant">
-            Motivo: {proposal.pending.map((item) => (item.reason === "no_court" ? "sin cancha libre" : "sin horario común")).join(" · ")}
-          </p>
-        </div>
-      )}
-
       {data && data.playoff.length > 0 && (
         <div className="space-y-3">
           <h3 className="text-[11px] font-bold uppercase tracking-widest text-slate-500">Llave</h3>
           <ul className="space-y-2.5">
-            {data.playoff.map((match) => renderMatchRow("playoff", match, `Ronda ${match.round}`))}
+            {data.playoff.map((match) => (
+              <li key={match._id} className="space-y-1 rounded-xl bg-background-light p-3 text-sm">
+                <p className="text-xs font-bold text-primary">Ronda {match.round}</p>
+                <p className="text-xs font-bold text-slate-900">{teamName(match.teamA)} vs {teamName(match.teamB)}</p>
+                <p className="text-xs text-slate-600">{match.status === "played" ? "Jugado" : "Pendiente"}</p>
+              </li>
+            ))}
           </ul>
         </div>
       )}
