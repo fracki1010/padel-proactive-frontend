@@ -172,11 +172,11 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
     const draft = scores[match._id] ?? { setsA: "", setsB: "", gamesA: "", gamesB: "" };
 
     return (
-      <li key={match._id} className="space-y-3 rounded-xl bg-background-light p-3 text-sm">
-        <p className="text-xs font-bold text-slate-900">{teamName(match.teamA)} vs {teamName(match.teamB)}</p>
+      <li key={match._id} className="space-y-3 rounded-xl bg-default-100 p-3 text-sm">
+        <p className="text-xs font-bold text-foreground">{teamName(match.teamA)} vs {teamName(match.teamB)}</p>
 
         {match.status === "played" ? (
-          <p className="text-xs text-slate-600">Resultado: {match.setsA} - {match.setsB} sets</p>
+          <p className="text-xs text-on-surface-variant">Resultado: {match.setsA} - {match.setsB} sets</p>
         ) : (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
             <Input aria-label="Sets de la pareja A" type="number" min={0} max={9} value={draft.setsA} onValueChange={(value) => setScores({ ...scores, [match._id]: { ...draft, setsA: value } })} />
@@ -293,20 +293,20 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
       {zones.map((zone) => {
         const isOpen = activeZone === zone.name;
         return (
-        <article key={zone.name} className="overflow-hidden rounded-2xl bg-white shadow-sm">
+        <article key={zone.name} className="overflow-hidden rounded-2xl bg-surface-container-low shadow-sm">
           <button
             type="button"
             aria-expanded={isOpen}
             onClick={() => setOpenZone(isOpen ? "" : zone.name)}
-            className="flex min-h-[56px] w-full items-center justify-between px-4 py-3.5 text-left transition-colors hover:bg-slate-50/80"
+            className="flex min-h-[56px] w-full items-center justify-between px-4 py-3.5 text-left transition-colors hover:bg-default-100"
           >
             <span className="flex items-center gap-2.5">
-              <span className="text-base font-black tracking-tight text-slate-900">Zona {zone.name}</span>
+              <span className="text-base font-black tracking-tight text-foreground">Zona {zone.name}</span>
               <span className={`inline-flex items-center rounded-lg px-2.5 py-0.5 text-xs font-bold ${zone.complete ? "bg-emerald-500/15 text-emerald-700" : "bg-primary/10 text-primary"}`}>
                 {zone.complete ? "Completa" : "En juego"}
               </span>
             </span>
-            <ChevronDown size={18} aria-hidden="true" className={`text-slate-500 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} />
+            <ChevronDown size={18} aria-hidden="true" className={`text-on-surface-variant transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} />
           </button>
           {isOpen && (
         <div className="space-y-5 px-4 pb-4">
@@ -376,7 +376,7 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
           )}
 
           <div className="space-y-2.5">
-            <h3 className="text-[11px] font-bold uppercase tracking-widest text-slate-500">Resultados</h3>
+            <h3 className="text-[11px] font-bold uppercase tracking-widest text-on-surface-variant">Resultados</h3>
             <ul className="space-y-2.5">
               {data?.matches.filter((match) => match.zone === zone.name).map((match) => renderResultRow(match))}
             </ul>
@@ -405,13 +405,13 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
 
       {data && data.playoff.length > 0 && (
         <div className="space-y-3">
-          <h3 className="text-[11px] font-bold uppercase tracking-widest text-slate-500">Llave</h3>
+          <h3 className="text-[11px] font-bold uppercase tracking-widest text-on-surface-variant">Llave</h3>
           <ul className="space-y-2.5">
             {data.playoff.map((match) => (
-              <li key={match._id} className="space-y-1 rounded-xl bg-background-light p-3 text-sm">
+              <li key={match._id} className="space-y-1 rounded-xl bg-default-100 p-3 text-sm">
                 <p className="text-xs font-bold text-primary">Ronda {match.round}</p>
-                <p className="text-xs font-bold text-slate-900">{teamName(match.teamA)} vs {teamName(match.teamB)}</p>
-                <p className="text-xs text-slate-600">{match.status === "played" ? "Jugado" : "Pendiente"}</p>
+                <p className="text-xs font-bold text-foreground">{teamName(match.teamA)} vs {teamName(match.teamB)}</p>
+                <p className="text-xs text-on-surface-variant">{match.status === "played" ? "Jugado" : "Pendiente"}</p>
               </li>
             ))}
           </ul>
