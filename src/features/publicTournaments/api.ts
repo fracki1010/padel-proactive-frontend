@@ -84,6 +84,8 @@ export interface PublicRankingRow {
   lost: number;
   points: number;
   opponents: PublicRankingOpponent[];
+  category: string;
+  level: number | null;
 }
 
 export const publicTournamentKeys = {

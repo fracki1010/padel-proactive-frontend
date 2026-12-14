@@ -24,6 +24,13 @@ type PlayerSlot = 1 | 2;
 
 const labelClass = "text-sm font-semibold text-on-surface-variant uppercase tracking-wider";
 
+// Traffic light for the schedule proposal: who has saved their free times.
+const AVAILABILITY_META = {
+  complete: { label: "Horarios completos", color: "success" },
+  partial: { label: "Falta un jugador", color: "warning" },
+  none: { label: "Sin horarios cargados", color: "danger" },
+} as const;
+
 // A linked player's name and phone come from the client, so they are read-only
 // (spec R1). Unlinking clears the phone too, so the phone rule does not relink.
 const PlayerFields = ({ idPrefix, label, name, phone, linked, onNameChange, onPhoneChange, onPickClient, onUnlink }: PlayerFieldsProps) => (
@@ -226,6 +233,11 @@ export const TeamList = ({ tournamentId, categoryId, categoryName, maxTeams }: T
                 <div className="flex flex-wrap justify-end gap-1">
                   {team.seed != null && <Chip size="sm" variant="flat" color="primary" className="font-bold">Semilla {team.seed}</Chip>}
                   {team.status === "withdrawn" && <Chip size="sm" variant="flat" color="danger" className="font-bold">Retirada</Chip>}
+                  {team.status !== "withdrawn" && team.availability && (
+                    <Chip size="sm" variant="flat" color={AVAILABILITY_META[team.availability].color} className="font-bold">
+                      {AVAILABILITY_META[team.availability].label}
+                    </Chip>
+                  )}
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">

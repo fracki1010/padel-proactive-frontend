@@ -118,9 +118,15 @@ const Podium = ({ rows }: { rows: PublicRankingRow[] }) => {
 
 export const PublicRankingPage = () => {
   const { slug } = useParams<{ slug: string }>();
-  const { data: rows = [], isLoading, isError } = usePublicRanking(slug);
+  const { data: allRows = [], isLoading, isError } = usePublicRanking(slug);
   const [query, setQuery] = useState("");
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+
+  // The server sends rows already ordered by level, so the first category is the highest one.
+  const categories = useMemo(() => [...new Set(allRows.map((row) => row.category))], [allRows]);
+  const activeCategory = selectedCategory && categories.includes(selectedCategory) ? selectedCategory : categories[0];
+  const rows = useMemo(() => allRows.filter((row) => row.category === activeCategory), [allRows, activeCategory]);
 
   const term = query.trim().toLowerCase();
   const filtered = useMemo(
@@ -174,6 +180,30 @@ export const PublicRankingPage = () => {
 
         {rows.length > 0 && (
           <>
+            {categories.length > 1 && (
+              <div className="mb-4 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Elegí la categoría">
+                {categories.map((category) => {
+                  const isActive = category === activeCategory;
+                  return (
+                    <button
+                      key={category}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => {
+                        setSelectedCategory(category);
+                        setExpandedId(null);
+                      }}
+                      className={`shrink-0 rounded-full px-4 py-2 text-sm font-bold transition-colors ${
+                        isActive ? "bg-primary text-on-primary" : "bg-surface-container text-on-surface-variant"
+                      }`}
+                    >
+                      {category}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
             <Podium rows={topThree} />
 
             <div className="mt-6">

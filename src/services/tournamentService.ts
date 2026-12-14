@@ -58,6 +58,7 @@ export interface TournamentTeam {
   _id: string; name: string; player1Name: string; player2Name: string;
   player1UserId?: string | null; player2UserId?: string | null;
   player1Phone?: string; player2Phone?: string; seed: number | null; status: TeamStatus;
+  availability?: "complete" | "partial" | "none";
 }
 export interface TeamPayload {
   name?: string; player1Name: string; player2Name: string;
