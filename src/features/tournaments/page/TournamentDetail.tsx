@@ -31,7 +31,7 @@ import {
 
 type TournamentDetailProps = { tournamentId: string };
 
-type TournamentSection = "categorias" | "parejas" | "llaves" | "programacion";
+type TournamentSection = "categorias" | "parejas" | "llaves" | "programacion" | "ranking";
 
 // Each section is its own screen, addressed as /torneos/:id/<section>.
 const SECTION_ITEMS: { key: TournamentSection; title: string; description: string; icon: LucideIcon }[] = [
@@ -39,6 +39,7 @@ const SECTION_ITEMS: { key: TournamentSection; title: string; description: strin
   { key: "parejas", title: "Parejas", description: "Inscribí y gestioná las parejas de cada categoría", icon: Users },
   { key: "llaves", title: "Llaves", description: "Cuadro de eliminación y resultados", icon: GitBranch },
   { key: "programacion", title: "Programación", description: "Zonas, horarios y cancha de cada partido", icon: CalendarClock },
+  { key: "ranking", title: "Ranking", description: "Posiciones de las parejas en cada categoría", icon: Trophy },
 ];
 
 const isSection = (value: string): value is TournamentSection =>
@@ -213,10 +214,13 @@ export const TournamentDetail = ({ tournamentId }: TournamentDetailProps) => {
                 />
               )}
             </Section>
-            <Section id="seccion-ranking" title="Ranking">
-              {activeCategoryId && <CategoryRanking tournamentId={tournamentId} categoryId={activeCategoryId} />}
-            </Section>
           </>
+        )}
+
+        {section === "ranking" && (
+          <Section id="seccion-ranking" title="Ranking">
+            {activeCategoryId && <CategoryRanking tournamentId={tournamentId} categoryId={activeCategoryId} />}
+          </Section>
         )}
 
         {section === "programacion" && (
