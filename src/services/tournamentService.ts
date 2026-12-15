@@ -55,6 +55,9 @@ export interface TournamentCategory {
 }
 // Times a player is NOT available (blocked), as sent by the server.
 export interface TeamAvailabilityRange { date: string; start: string; end: string }
+// Times a player CAN play on one tournament date. An empty list means not that day.
+export interface TeamAvailabilityWindow { start: string; end: string }
+export interface TeamAvailabilityDay { date: string; available: TeamAvailabilityWindow[] }
 export interface TeamAvailability {
   teamId: string;
   players: { 1: TeamAvailabilityRange[]; 2: TeamAvailabilityRange[] };
@@ -214,9 +217,9 @@ export const tournamentService = {
   getTeamAvailability: async (tournamentId: string, categoryId: string, teamId: string): Promise<TeamAvailability> =>
     unwrap(await api.get(`/tournaments/${tournamentId}/categories/${categoryId}/teams/${teamId}/availability`)),
   saveTeamAvailability: async (
-    tournamentId: string, categoryId: string, teamId: string, player: 1 | 2, ranges: TeamAvailabilityRange[],
+    tournamentId: string, categoryId: string, teamId: string, player: 1 | 2, days: TeamAvailabilityDay[],
   ): Promise<TeamAvailability> =>
-    unwrap(await api.put(`/tournaments/${tournamentId}/categories/${categoryId}/teams/${teamId}/availability/${player}`, { ranges })),
+    unwrap(await api.put(`/tournaments/${tournamentId}/categories/${categoryId}/teams/${teamId}/availability/${player}`, { days })),
 
   getBracket: async (tournamentId: string, categoryId: string): Promise<TournamentBracket> =>
     unwrap(await api.get(`/tournaments/${tournamentId}/categories/${categoryId}/bracket`)),

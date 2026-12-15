@@ -14,7 +14,10 @@ import { ClientPickerDrawer } from "../../fixed-bookings/components/ClientPicker
 import { useCreateTeam, useDeleteTeam, useTeams, useUpdateTeam, useWithdrawTeam } from "../hooks/useTournaments";
 import { AvailabilityModal } from "./AvailabilityModal";
 
-type TeamListProps = { tournamentId: string; categoryId: string; categoryName: string; maxTeams?: number | null };
+type TeamListProps = {
+  tournamentId: string; categoryId: string; categoryName: string; maxTeams?: number | null;
+  startDate?: string; endDate?: string;
+};
 type TeamFormModalProps = { isOpen: boolean; onClose: () => void; tournamentId: string; categoryId: string; editing: TournamentTeam | null };
 type PlayerFieldsProps = {
   idPrefix: string; label: string; name: string; phone: string; linked: boolean;
@@ -164,7 +167,7 @@ const TeamFormModal = ({ isOpen, onClose, tournamentId, categoryId, editing }: T
   );
 };
 
-export const TeamList = ({ tournamentId, categoryId, categoryName, maxTeams }: TeamListProps) => {
+export const TeamList = ({ tournamentId, categoryId, categoryName, maxTeams, startDate, endDate }: TeamListProps) => {
   const { data, isLoading, isError } = useTeams(tournamentId, categoryId);
   const withdrawTeam = useWithdrawTeam(tournamentId, categoryId);
   const deleteTeam = useDeleteTeam(tournamentId, categoryId);
@@ -260,11 +263,11 @@ export const TeamList = ({ tournamentId, categoryId, categoryName, maxTeams }: T
         isOpen={isModalOpen} onClose={closeModal} tournamentId={tournamentId}
         categoryId={categoryId} editing={editing}
       />
-      {availabilityTeam && (
+      {availabilityTeam && startDate && endDate && (
         <AvailabilityModal
           key={availabilityTeam._id}
           isOpen onClose={() => setAvailabilityTeam(null)} tournamentId={tournamentId}
-          categoryId={categoryId} team={availabilityTeam}
+          categoryId={categoryId} team={availabilityTeam} startDate={startDate} endDate={endDate}
         />
       )}
     </div>

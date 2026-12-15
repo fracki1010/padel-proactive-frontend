@@ -199,6 +199,7 @@ export const TournamentDetail = ({ tournamentId }: TournamentDetailProps) => {
               <TeamList
                 key={activeCategoryId} tournamentId={tournamentId} categoryId={activeCategoryId}
                 categoryName={activeCategory?.name ?? "la categoría"} maxTeams={activeCategory?.maxTeams}
+                startDate={tournament?.startDate} endDate={tournament?.endDate}
               />
             )}
           </Section>

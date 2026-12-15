@@ -5,7 +5,7 @@ import {
   tournamentService,
   type CategoryPayload,
   type GenerateBracketResponse,
-  type TeamAvailabilityRange,
+  type TeamAvailabilityDay,
   type MatchResultResponse,
   type PickScheduledResponse,
   type ProposalSummary,
@@ -209,8 +209,8 @@ export const useTeamAvailability = (tournamentId: string, categoryId: string, te
 export const useSaveTeamAvailability = (tournamentId: string, categoryId: string, teamId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ player, ranges }: { player: 1 | 2; ranges: TeamAvailabilityRange[] }) =>
-      tournamentService.saveTeamAvailability(tournamentId, categoryId, teamId, player, ranges),
+    mutationFn: ({ player, days }: { player: 1 | 2; days: TeamAvailabilityDay[] }) =>
+      tournamentService.saveTeamAvailability(tournamentId, categoryId, teamId, player, days),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: [...tournamentKeys.teams(tournamentId, categoryId), teamId, "availability"] }),
   });
 };
