@@ -1,5 +1,5 @@
-import { addToast, Button, Input, Modal, ModalBody, ModalContent, ModalFooter, ModalHeader, Spinner } from "@heroui/react";
-import { Copy, Plus, Trash2 } from "lucide-react";
+import { addToast, Button, Checkbox, Input, Modal, ModalBody, ModalContent, ModalFooter, ModalHeader, Spinner } from "@heroui/react";
+import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import { getErrorMessage } from "../../../services/apiError";
@@ -40,8 +40,7 @@ const tournamentDates = (start: string, end: string): string[] => {
   return dates;
 };
 
-// Blocked ranges are what the server stores; the admin edits what the pair CAN play,
-// which is the complement of those blocks within the day.
+// The server stores blocked ranges; the admin edits playable windows, the complement within the day.
 const windowsFromBlocks = (dates: string[], blocks: TeamAvailabilityRange[]): WindowsByDate => {
   const result: WindowsByDate = {};
   for (const date of dates) {
@@ -61,8 +60,14 @@ const windowsFromBlocks = (dates: string[], blocks: TeamAvailabilityRange[]): Wi
   return result;
 };
 
-const weekdayLabel = (date: string) =>
-  new Date(`${date}T12:00:00`).toLocaleDateString("es-AR", { weekday: "long", day: "2-digit", month: "2-digit" });
+const shortDate = (date: string) =>
+  new Date(`${date}T12:00:00`).toLocaleDateString("es-AR", { weekday: "short", day: "2-digit", month: "2-digit" });
+
+const windowsSummary = (windows: TeamAvailabilityWindow[]) => {
+  if (windows.length === 0) return "No puede";
+  if (windows.length === 1 && windows[0].start === "00:00" && windows[0].end === DAY_END) return "Todo el día";
+  return windows.map((window) => `${window.start}–${window.end}`).join(", ");
+};
 
 const PlayerDays = ({
   label, dates, windows, onChange, onSave, isSaving,
@@ -74,38 +79,91 @@ const PlayerDays = ({
   onSave: () => void;
   isSaving: boolean;
 }) => {
+  const [picked, setPicked] = useState<string[]>(dates);
+  const [from, setFrom] = useState("18:00");
+  const [to, setTo] = useState("22:00");
+  const [detailOpen, setDetailOpen] = useState(false);
+
+  const isPicked = (date: string) => picked.includes(date);
+  const applyToPicked = (available: TeamAvailabilityWindow[]) =>
+    onChange({ ...windows, ...Object.fromEntries(picked.map((date) => [date, available])) });
   const setDay = (date: string, next: TeamAvailabilityWindow[]) => onChange({ ...windows, [date]: next });
   const updateWindow = (date: string, index: number, field: keyof TeamAvailabilityWindow, value: string) =>
-    setDay(date, windows[date].map((window, i) => (i === index ? { ...window, [field]: value } : window)));
+    setDay(date, (windows[date] ?? []).map((window, i) => (i === index ? { ...window, [field]: value } : window)));
 
   return (
     <section className="space-y-3 rounded-lg bg-surface-container p-3">
       <p className="font-bold text-foreground">{label}</p>
-      {dates.map((date) => (
-        <div key={date} className="space-y-2 border-t border-outline-variant pt-3 first:border-t-0 first:pt-0">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-semibold capitalize text-foreground">{weekdayLabel(date)}</p>
-            <Button size="sm" variant="light" startContent={<Copy size={14} />} onPress={() => onChange(
-              Object.fromEntries(dates.map((other) => [other, windows[date].map((window) => ({ ...window }))])),
-            )}>
-              Copiar a todos los días
-            </Button>
-          </div>
-          {windows[date].length === 0 && <p className="text-sm text-on-surface-variant">No puede jugar este día.</p>}
-          {windows[date].map((window, index) => (
-            <div key={index} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
-              <Input aria-label="Desde" type="time" value={window.start} onValueChange={(v) => updateWindow(date, index, "start", v)} variant="bordered" size="sm" />
-              <Input aria-label="Hasta" type="time" value={window.end} onValueChange={(v) => updateWindow(date, index, "end", v)} variant="bordered" size="sm" />
-              <Button isIconOnly size="sm" variant="flat" color="danger" aria-label="Quitar franja" onPress={() => setDay(date, windows[date].filter((_, i) => i !== index))}>
-                <Trash2 size={14} />
-              </Button>
-            </div>
-          ))}
-          <Button size="sm" variant="flat" startContent={<Plus size={14} />} onPress={() => setDay(date, [...windows[date], { start: "18:00", end: "22:00" }])} className="font-bold">
-            Agregar franja
-          </Button>
+
+      <div className="flex flex-wrap gap-1.5">
+        {dates.map((date) => (
+          <span key={date} className="rounded-md bg-surface-container-high px-2 py-1 text-xs text-foreground">
+            <span className="font-semibold capitalize">{shortDate(date)}</span> {windowsSummary(windows[date] ?? [])}
+          </span>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Checkbox size="sm" isSelected={picked.length === dates.length} onValueChange={(on) => setPicked(on ? dates : [])}>
+          Todos
+        </Checkbox>
+        {dates.map((date) => (
+          <Checkbox
+            key={date} size="sm" isSelected={isPicked(date)}
+            onValueChange={(on) => setPicked(dates.filter((d) => (d === date ? on : isPicked(d))))}
+          >
+            <span className="capitalize">{shortDate(date)}</span>
+          </Checkbox>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap items-end gap-2">
+        <Input aria-label="Desde" label="Desde" type="time" size="sm" variant="bordered" value={from} onValueChange={setFrom} className="w-32" />
+        <Input aria-label="Hasta" label="Hasta" type="time" size="sm" variant="bordered" value={to} onValueChange={setTo} className="w-32" />
+        <Button size="sm" color="primary" className="font-bold" isDisabled={picked.length === 0 || from >= to}
+          onPress={() => applyToPicked([{ start: from, end: to }])}>
+          Aplicar a marcados
+        </Button>
+        <Button size="sm" variant="flat" isDisabled={picked.length === 0} onPress={() => applyToPicked([])}>
+          No puede
+        </Button>
+      </div>
+
+      <Button size="sm" variant="light" className="font-bold" endContent={detailOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+        onPress={() => setDetailOpen((open) => !open)}>
+        Especificar por día
+      </Button>
+      {detailOpen && (
+        <div className="space-y-2 border-t border-outline-variant pt-3">
+          {dates.map((date) => {
+            const dayWindows = windows[date] ?? [];
+            return (
+              <div key={date} className="flex flex-wrap items-center gap-2">
+                <span className="w-24 text-sm capitalize text-foreground">{shortDate(date)}</span>
+                {dayWindows.length === 0 && <span className="text-xs text-on-surface-variant">No puede</span>}
+                {dayWindows.map((window, index) => (
+                  <div key={index} className="flex items-center gap-1">
+                    <Input aria-label="Desde" type="time" size="sm" variant="bordered" value={window.start}
+                      onValueChange={(v) => updateWindow(date, index, "start", v)} className="w-28" />
+                    <span className="text-xs">a</span>
+                    <Input aria-label="Hasta" type="time" size="sm" variant="bordered" value={window.end}
+                      onValueChange={(v) => updateWindow(date, index, "end", v)} className="w-28" />
+                    <Button isIconOnly size="sm" variant="light" color="danger" aria-label="Quitar franja"
+                      onPress={() => setDay(date, dayWindows.filter((_, i) => i !== index))}>
+                      <Trash2 size={14} />
+                    </Button>
+                  </div>
+                ))}
+                <Button isIconOnly size="sm" variant="flat" aria-label="Agregar franja"
+                  onPress={() => setDay(date, [...dayWindows, { start: "18:00", end: "22:00" }])}>
+                  <Plus size={14} />
+                </Button>
+              </div>
+            );
+          })}
         </div>
-      ))}
+      )}
+
       <div className="flex justify-end">
         <Button size="sm" color="primary" onPress={onSave} isLoading={isSaving} className="font-black">
           Guardar {label.toLowerCase()}
@@ -149,7 +207,7 @@ export const AvailabilityModal = ({
         <ModalHeader className="flex flex-col gap-1">
           <h2 className="text-xl font-black">Horarios de {team.name}</h2>
           <p className="text-sm font-normal text-on-surface-variant">
-            Marcá en qué horarios puede jugar cada jugador en cada día del torneo. Un día sin franjas es un día que no puede.
+            Elegí los días y la franja en que puede jugar cada jugador. Lo que no cargues cuenta como libre.
           </p>
         </ModalHeader>
         <ModalBody className="space-y-4">
