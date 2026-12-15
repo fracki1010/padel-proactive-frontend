@@ -2,7 +2,7 @@ import {
   addToast, Button, Chip, Input, Modal, ModalBody, ModalContent, ModalFooter, ModalHeader,
   Spinner,
 } from "@heroui/react";
-import { Pencil, Plus, Trash2, UserMinus } from "lucide-react";
+import { CalendarClock, Pencil, Plus, Trash2, UserMinus } from "lucide-react";
 import { useState } from "react";
 
 import { fieldInputClassNames } from "../../../components/ui/fieldStyles";
@@ -12,6 +12,7 @@ import type { TeamPayload, TournamentTeam } from "../../../services/tournamentSe
 import type { User } from "../../../types";
 import { ClientPickerDrawer } from "../../fixed-bookings/components/ClientPickerDrawer";
 import { useCreateTeam, useDeleteTeam, useTeams, useUpdateTeam, useWithdrawTeam } from "../hooks/useTournaments";
+import { AvailabilityModal } from "./AvailabilityModal";
 
 type TeamListProps = { tournamentId: string; categoryId: string; categoryName: string; maxTeams?: number | null };
 type TeamFormModalProps = { isOpen: boolean; onClose: () => void; tournamentId: string; categoryId: string; editing: TournamentTeam | null };
@@ -170,6 +171,7 @@ export const TeamList = ({ tournamentId, categoryId, categoryName, maxTeams }: T
   const confirm = useConfirm();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editing, setEditing] = useState<TournamentTeam | null>(null);
+  const [availabilityTeam, setAvailabilityTeam] = useState<TournamentTeam | null>(null);
   const teams = data ?? [];
   const registeredCount = teams.filter((team) => team.status !== "withdrawn").length;
   const closeModal = () => { setIsModalOpen(false); setEditing(null); };
@@ -241,6 +243,7 @@ export const TeamList = ({ tournamentId, categoryId, categoryName, maxTeams }: T
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="flat" startContent={<CalendarClock size={14} />} onPress={() => setAvailabilityTeam(team)} className="font-bold">Horarios</Button>
                 <Button size="sm" variant="flat" startContent={<Pencil size={14} />} onPress={() => openEdit(team)} className="font-bold">Editar</Button>
                 {team.status !== "withdrawn" && (
                   <Button size="sm" variant="flat" color="warning" startContent={<UserMinus size={14} />} onPress={() => handleWithdraw(team)} className="font-bold">Retirar</Button>
@@ -257,6 +260,13 @@ export const TeamList = ({ tournamentId, categoryId, categoryName, maxTeams }: T
         isOpen={isModalOpen} onClose={closeModal} tournamentId={tournamentId}
         categoryId={categoryId} editing={editing}
       />
+      {availabilityTeam && (
+        <AvailabilityModal
+          key={availabilityTeam._id}
+          isOpen onClose={() => setAvailabilityTeam(null)} tournamentId={tournamentId}
+          categoryId={categoryId} team={availabilityTeam}
+        />
+      )}
     </div>
   );
 };

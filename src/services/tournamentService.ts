@@ -53,6 +53,12 @@ export interface TournamentCategory {
   bracketSize: number | null; bracketStale?: boolean; status: CategoryStatus; createdAt?: string;
   registeredCount?: number;
 }
+// Times a player is NOT available (blocked), as sent by the server.
+export interface TeamAvailabilityRange { date: string; start: string; end: string }
+export interface TeamAvailability {
+  teamId: string;
+  players: { 1: TeamAvailabilityRange[]; 2: TeamAvailabilityRange[] };
+}
 export interface CategoryPayload { name: string; maxTeams?: number | null; seeding?: CategorySeeding }
 export type TeamStatus = "registered" | "withdrawn";
 export interface TournamentTeam {
@@ -205,6 +211,12 @@ export const tournamentService = {
     unwrap(await api.put(`/tournaments/${tournamentId}/categories/${categoryId}/teams/${teamId}`, { status: "withdrawn" })),
   deleteTeam: async (tournamentId: string, categoryId: string, teamId: string): Promise<{ _id: string }> =>
     unwrap(await api.delete(`/tournaments/${tournamentId}/categories/${categoryId}/teams/${teamId}`)),
+  getTeamAvailability: async (tournamentId: string, categoryId: string, teamId: string): Promise<TeamAvailability> =>
+    unwrap(await api.get(`/tournaments/${tournamentId}/categories/${categoryId}/teams/${teamId}/availability`)),
+  saveTeamAvailability: async (
+    tournamentId: string, categoryId: string, teamId: string, player: 1 | 2, ranges: TeamAvailabilityRange[],
+  ): Promise<TeamAvailability> =>
+    unwrap(await api.put(`/tournaments/${tournamentId}/categories/${categoryId}/teams/${teamId}/availability/${player}`, { ranges })),
 
   getBracket: async (tournamentId: string, categoryId: string): Promise<TournamentBracket> =>
     unwrap(await api.get(`/tournaments/${tournamentId}/categories/${categoryId}/bracket`)),
