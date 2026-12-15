@@ -60,11 +60,12 @@ const CategoryFormModal = ({ isOpen, onClose, tournamentId, editing }: CategoryF
         </ModalHeader>
         <ModalBody className="space-y-5">
           <div className="space-y-2"><label htmlFor="category-name" className={labelClass}>Nombre</label>
-            <Input id="category-name" value={name} onValueChange={setName} placeholder="Primera" variant="bordered" size="lg" classNames={fieldInputClassNames.lg} /></div>
+            <Input id="category-name" value={name} onValueChange={setName} placeholder="3ra Firme" variant="bordered" size="lg" classNames={fieldInputClassNames.lg} />
+            <p className="text-xs text-on-surface-variant">Empezá con el número del nivel: 1ra es el nivel más alto.</p></div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2"><label htmlFor="category-max-teams" className={labelClass}>Máximo de parejas</label>
               <Input id="category-max-teams" type="number" min={MIN_CATEGORY_TEAMS} max={MAX_CATEGORY_TEAMS} value={maxTeams} onValueChange={setMaxTeams} placeholder="Sin límite" variant="bordered" size="lg" classNames={fieldInputClassNames.lg} /></div>
-            <div className="space-y-2"><label id="category-seeding-label" className={labelClass}>Siembra</label>
+            <div className="space-y-2"><span id="category-seeding-label" className={labelClass}>Siembra</span>
               <Select
                 aria-labelledby="category-seeding-label" selectedKeys={[seeding]}
                 onSelectionChange={(keys) => { const [key] = Array.from(keys); if (key) setSeeding(String(key) as CategorySeeding); }}
