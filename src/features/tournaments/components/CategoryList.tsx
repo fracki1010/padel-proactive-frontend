@@ -140,6 +140,7 @@ export const CategoryList = ({ tournamentId, onManageTeams }: CategoryListProps)
                   </p>
                 </div>
                 <div className="flex flex-wrap justify-end gap-1">
+                  <Chip size="sm" variant="flat" color="default" className="font-bold">{category.registeredCount ?? 0} inscriptos</Chip>
                   {category.bracketSize != null && <Chip size="sm" variant="flat" color="primary" className="font-bold">Llave {category.bracketSize}</Chip>}
                   {category.bracketStale && <Chip size="sm" variant="flat" color="warning" className="font-bold">Regenerar</Chip>}
                 </div>

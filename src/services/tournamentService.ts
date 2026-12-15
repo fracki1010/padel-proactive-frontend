@@ -51,6 +51,7 @@ export type CategoryStatus = "draft" | "active" | "completed";
 export interface TournamentCategory {
   _id: string; name: string; maxTeams: number | null; seeding: CategorySeeding;
   bracketSize: number | null; bracketStale?: boolean; status: CategoryStatus; createdAt?: string;
+  registeredCount?: number;
 }
 export interface CategoryPayload { name: string; maxTeams?: number | null; seeding?: CategorySeeding }
 export type TeamStatus = "registered" | "withdrawn";
