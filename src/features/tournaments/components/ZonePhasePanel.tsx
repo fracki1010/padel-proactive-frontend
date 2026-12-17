@@ -25,6 +25,8 @@ import {
   useZones,
 } from "../hooks/useTournaments";
 import { ScheduleCalendar, type CalendarMatch } from "./ScheduleCalendar";
+import { SetScoreInputs } from "./SetScoreInputs";
+import { emptySetRows, toSetPayload, type SetRow } from "../utils/setRows";
 
 interface ZonePhasePanelProps {
   tournament: Tournament;
@@ -71,7 +73,7 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
   const [durationInput, setDurationInput] = useState(String(tournament.matchDurationMinutes ?? 90));
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [proposal, setProposal] = useState<ProposalSummary | null>(null);
-  const [scores, setScores] = useState<Record<string, { setsA: string; setsB: string; gamesA: string; gamesB: string }>>({});
+  const [scores, setScores] = useState<Record<string, SetRow[]>>({});
   const [picking, setPicking] = useState<{ kind: ScheduleKind; matchId: string } | null>(null);
   const [pickForm, setPickForm] = useState({ date: tournament.startDate.slice(0, 10), startTime: "18:00", court: "" });
 
@@ -125,16 +127,10 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
   };
 
   const saveResult = (match: ZoneMatchRow) => {
-    const draft = scores[match._id] ?? { setsA: "", setsB: "", gamesA: "", gamesB: "" };
-    const gamesProvided = draft.gamesA.trim() !== "" || draft.gamesB.trim() !== "";
+    const payload = toSetPayload(scores[match._id] ?? emptySetRows());
+    if ("error" in payload) return setFeedback({ tone: "danger", text: payload.error });
     recordResult.mutate(
-      {
-        matchId: match._id,
-        setsA: Number(draft.setsA),
-        setsB: Number(draft.setsB),
-        gamesA: gamesProvided ? Number(draft.gamesA) : null,
-        gamesB: gamesProvided ? Number(draft.gamesB) : null,
-      },
+      { matchId: match._id, sets: payload.sets },
       {
         onSuccess: () => setFeedback({ tone: "success", text: "Resultado guardado." }),
         onError: (error) => reportError(error, "No pudimos guardar el resultado."),
@@ -170,7 +166,7 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
 
   // Zone match row: teams and the result form. Scheduling lives in the calendar.
   const renderResultRow = (match: ZoneMatchRow) => {
-    const draft = scores[match._id] ?? { setsA: "", setsB: "", gamesA: "", gamesB: "" };
+    const rows = scores[match._id] ?? emptySetRows();
 
     return (
       <li key={match._id} className="space-y-3 rounded-xl bg-default-100 p-3 text-sm">
@@ -179,14 +175,16 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
         {match.status === "played" ? (
           <p className="text-xs text-on-surface-variant">Resultado: {match.setsA} - {match.setsB} sets</p>
         ) : (
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-            <Input aria-label="Sets de la pareja A" type="number" min={0} max={9} value={draft.setsA} onValueChange={(value) => setScores({ ...scores, [match._id]: { ...draft, setsA: value } })} />
-            <Input aria-label="Sets de la pareja B" type="number" min={0} max={9} value={draft.setsB} onValueChange={(value) => setScores({ ...scores, [match._id]: { ...draft, setsB: value } })} />
-            <Input aria-label="Juegos de la pareja A (opcional)" type="number" min={0} value={draft.gamesA} onValueChange={(value) => setScores({ ...scores, [match._id]: { ...draft, gamesA: value } })} placeholder="Juegos A" />
-            <Input aria-label="Juegos de la pareja B (opcional)" type="number" min={0} value={draft.gamesB} onValueChange={(value) => setScores({ ...scores, [match._id]: { ...draft, gamesB: value } })} placeholder="Juegos B" />
-            <Button color="primary" variant="flat" onPress={() => saveResult(match)} isDisabled={draft.setsA === "" || draft.setsB === ""}>
-              Guardar
-            </Button>
+          <div className="space-y-2">
+            <SetScoreInputs
+              rows={rows} onChange={(next) => setScores({ ...scores, [match._id]: next })}
+              labelA={teamName(match.teamA)} labelB={teamName(match.teamB)}
+            />
+            <div className="flex justify-end">
+              <Button color="primary" variant="flat" onPress={() => saveResult(match)} isDisabled={rows[0].a === "" && rows[0].b === ""}>
+                Guardar
+              </Button>
+            </div>
           </div>
         )}
       </li>

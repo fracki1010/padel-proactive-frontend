@@ -15,6 +15,7 @@ import {
   type TeamPayload,
   type TournamentMatch,
   type TournamentPayload,
+  type MatchResultPayload,
   type ZoneResultPayload,
   type TournamentStatus,
 } from "../../../services/tournamentService";
@@ -259,17 +260,15 @@ export const useDeleteBracket = (tournamentId: string, categoryId: string) =>
     tournamentService.deleteBracket(tournamentId, categoryId));
 
 export const useRecordResult = (tournamentId: string, categoryId: string) =>
-  useBracketMutation<{ matchId: string; scoreA: number; scoreB: number }, MatchResultResponse>(
+  useBracketMutation<{ matchId: string } & MatchResultPayload, MatchResultResponse>(
     tournamentId, categoryId,
-    ({ matchId, scoreA, scoreB }) =>
-      tournamentService.recordResult(tournamentId, categoryId, matchId, scoreA, scoreB),
+    ({ matchId, ...payload }) => tournamentService.recordResult(tournamentId, categoryId, matchId, payload),
   );
 
 export const useUpdateResult = (tournamentId: string, categoryId: string) =>
-  useBracketMutation<{ matchId: string; scoreA: number; scoreB: number }, MatchResultResponse>(
+  useBracketMutation<{ matchId: string } & MatchResultPayload, MatchResultResponse>(
     tournamentId, categoryId,
-    ({ matchId, scoreA, scoreB }) =>
-      tournamentService.updateResult(tournamentId, matchId, scoreA, scoreB),
+    ({ matchId, ...payload }) => tournamentService.updateResult(tournamentId, matchId, payload),
   );
 
 export const useClearResult = (tournamentId: string, categoryId: string) =>

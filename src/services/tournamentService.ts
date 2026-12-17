@@ -77,6 +77,12 @@ export interface TeamPayload {
 }
 
 // Read-only shapes for the P5 bracket UI.
+// Games of one set. A third-set super tiebreak is entered as its points (to 10).
+export interface SetScore { a: number; b: number; superTiebreak?: boolean }
+
+// Bracket result: set-by-set `sets`, or the legacy set counts scoreA/scoreB.
+export interface MatchResultPayload { sets?: SetScore[]; scoreA?: number; scoreB?: number }
+
 export interface TournamentMatch {
   _id: string;
   round: number;
@@ -85,6 +91,7 @@ export interface TournamentMatch {
   teamB: string | null;
   winner: string | null;
   scoreA: number | null;
+  sets?: SetScore[];
   scoreB: number | null;
   status: MatchStatus;
   court: string | null;
@@ -234,14 +241,14 @@ export const tournamentService = {
     unwrap(await api.delete(`/tournaments/${tournamentId}/categories/${categoryId}/bracket`)),
 
   recordResult: async (
-    tournamentId: string, categoryId: string, matchId: string, scoreA: number, scoreB: number,
+    tournamentId: string, categoryId: string, matchId: string, payload: MatchResultPayload,
   ): Promise<MatchResultResponse> =>
-    unwrap(await api.post(`/tournaments/${tournamentId}/categories/${categoryId}/matches/${matchId}/result`, { scoreA, scoreB })),
+    unwrap(await api.post(`/tournaments/${tournamentId}/categories/${categoryId}/matches/${matchId}/result`, payload)),
 
   updateResult: async (
-    tournamentId: string, matchId: string, scoreA: number, scoreB: number,
+    tournamentId: string, matchId: string, payload: MatchResultPayload,
   ): Promise<MatchResultResponse> =>
-    unwrap(await api.put(`/tournaments/${tournamentId}/matches/${matchId}/result`, { scoreA, scoreB })),
+    unwrap(await api.put(`/tournaments/${tournamentId}/matches/${matchId}/result`, payload)),
 
   clearResult: async (tournamentId: string, categoryId: string, matchId: string): Promise<TournamentMatch> =>
     unwrap(await api.delete(`/tournaments/${tournamentId}/categories/${categoryId}/matches/${matchId}/result`)),
@@ -282,8 +289,10 @@ export const tournamentService = {
 export type ScheduleKind = "zone" | "playoff";
 
 export interface ZoneResultPayload {
-  setsA: number;
-  setsB: number;
+  // Set-by-set detail; when sent, the set counts and games below are derived by the server.
+  sets?: SetScore[];
+  setsA?: number;
+  setsB?: number;
   gamesA?: number | null;
   gamesB?: number | null;
 }
@@ -325,6 +334,7 @@ export interface ZoneMatchRow {
   status: "pending" | "played";
   setsA: number | null;
   setsB: number | null;
+  sets?: SetScore[];
   scheduleStatus: "unscheduled" | "proposed" | "confirmed" | "pending";
   date: string | null;
   startTime: string | null;
