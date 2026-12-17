@@ -35,6 +35,40 @@ export interface SeedProposalRow {
   proposedSeed: number;
 }
 
+export interface FormatPhase {
+  name: string;
+  matches: number;
+  minDays: number | null;
+  maxDays: number;
+}
+
+export interface FormatOption {
+  id: string;
+  label: string;
+  format: "direct" | "round_robin" | "rounds";
+  teams: number;
+  zoneCount: number;
+  zoneSizes: number[];
+  phases: FormatPhase[];
+  matchesPerPairMin: number;
+  matchesPerPairMax: number;
+  zoneSpread: number | null;
+  minDays: number | null;
+  maxDays: number;
+  totalMatches: number;
+  fitsDays: boolean;
+}
+
+export interface FormatPlan {
+  slotsPerDay: number;
+  days: number;
+  teams: number;
+  dayMinutes: number;
+  options: FormatOption[];
+  recommended: FormatOption | null;
+  reason: string | null;
+}
+
 export interface TournamentPayload {
   name: string;
   description?: string;
@@ -284,6 +318,9 @@ export const tournamentService = {
 
   getZones: async (tournamentId: string, categoryId: string): Promise<ZonePhase> =>
     unwrap(await api.get(`/tournaments/${tournamentId}/categories/${categoryId}/zones`)),
+
+  formatPlan: async (tournamentId: string, categoryId: string, dayMinutes: number): Promise<FormatPlan> =>
+    unwrap(await api.get(`/tournaments/${tournamentId}/categories/${categoryId}/format-plan`, { params: { dayMinutes } })),
 
   seedProposal: async (tournamentId: string, categoryId: string): Promise<{ rows: SeedProposalRow[] }> =>
     unwrap(await api.get(`/tournaments/${tournamentId}/categories/${categoryId}/seeds/proposal`)),

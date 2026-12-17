@@ -27,6 +27,7 @@ import {
 } from "../hooks/useTournaments";
 import { ScheduleCalendar, type CalendarMatch } from "./ScheduleCalendar";
 import { CircuitPanel } from "./CircuitPanel";
+import { FormatPlanPanel } from "./FormatPlanPanel";
 import { PlanillaHeader } from "./PlanillaHeader";
 import { SetScoreInputs } from "./SetScoreInputs";
 import { emptySetRows, toSetPayload, type SetRow } from "../utils/setRows";
@@ -261,6 +262,7 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
     <section className="space-y-5">
       <PlanillaHeader name={tournament.name} startDate={tournament.startDate} endDate={tournament.endDate} venue={tournament.venue} />
       <CircuitPanel tournamentId={tournamentId} tournament={tournament} categoryId={categoryId} />
+      <FormatPlanPanel tournamentId={tournamentId} categoryId={categoryId} />
       <header>
         <h3 className="text-lg font-black">Zonas, llave y programación</h3>
         <p className="text-xs text-on-surface-variant">
