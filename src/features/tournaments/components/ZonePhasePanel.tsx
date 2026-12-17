@@ -53,6 +53,12 @@ const listDays = (start: string, end: string): string[] => {
 
 // Admin-side zone format, zone standings, zone results, playoff and the
 // automatic schedule proposal. Players never see this panel.
+// "3,3,4,4" -> [3, 3, 4, 4]; blank means the server default.
+const parseZoneSizes = (raw: string): number[] | undefined => {
+  if (raw.trim() === "") return undefined;
+  return raw.split(",").map((part) => Number(part.trim()));
+};
+
 export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePanelProps) => {
   const tournamentId = tournament._id;
   const zonesQuery = useZones(tournamentId, categoryId);
@@ -69,6 +75,7 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
   const [openZone, setOpenZone] = useState<string | null>(null);
 
   const [zoneCountInput, setZoneCountInput] = useState(tournament.zoneCount ? String(tournament.zoneCount) : "");
+  const [zoneSizesInput, setZoneSizesInput] = useState("");
   const [zoneFormatInput, setZoneFormatInput] = useState<TournamentZoneFormat>(tournament.zoneFormat ?? "round_robin");
   const [durationInput, setDurationInput] = useState(String(tournament.matchDurationMinutes ?? 90));
   const [feedback, setFeedback] = useState<Feedback>(null);
@@ -254,7 +261,14 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
       {!zonesQuery.isLoading && zones.length === 0 && (
         <div className="flex flex-wrap items-center gap-3">
           <p className="text-sm text-on-surface-variant">Todavía no hay zonas armadas para esta categoría.</p>
-          <Button color="primary" onPress={() => generateZones.mutate(undefined, {
+          <Input
+            label="Tamaños de zona (opcional)"
+            value={zoneSizesInput}
+            onValueChange={setZoneSizesInput}
+            placeholder="Ej: 3,3,4,4"
+            description="Vacío = las últimas zonas llevan una pareja más. Solo formato round-robin."
+          />
+          <Button color="primary" onPress={() => generateZones.mutate(parseZoneSizes(zoneSizesInput), {
             onSuccess: () => setFeedback({ tone: "success", text: "Zonas armadas." }),
             onError: (error) => reportError(error, "No pudimos armar las zonas."),
           })} isDisabled={!tournament.zoneCount}>

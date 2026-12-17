@@ -263,8 +263,9 @@ export const tournamentService = {
   getZones: async (tournamentId: string, categoryId: string): Promise<ZonePhase> =>
     unwrap(await api.get(`/tournaments/${tournamentId}/categories/${categoryId}/zones`)),
 
-  generateZones: async (tournamentId: string, categoryId: string) =>
-    unwrap(await api.post(`/tournaments/${tournamentId}/categories/${categoryId}/zones`, {})),
+  // zoneSizes is optional; omitted, the server puts the extra teams in the last zones.
+  generateZones: async (tournamentId: string, categoryId: string, zoneSizes?: number[]) =>
+    unwrap(await api.post(`/tournaments/${tournamentId}/categories/${categoryId}/zones`, zoneSizes ? { zoneSizes } : {})),
 
   recordZoneResult: async (
     tournamentId: string, categoryId: string, matchId: string, result: ZoneResultPayload,

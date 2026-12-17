@@ -308,8 +308,8 @@ const useZoneMutation = <T, R,>(
 };
 
 export const useGenerateZones = (tournamentId: string, categoryId: string) =>
-  useZoneMutation<void, unknown>(tournamentId, categoryId, () =>
-    tournamentService.generateZones(tournamentId, categoryId),
+  useZoneMutation<number[] | undefined, unknown>(tournamentId, categoryId, (zoneSizes) =>
+    tournamentService.generateZones(tournamentId, categoryId, zoneSizes),
   );
 
 export const useRecordZoneResult = (tournamentId: string, categoryId: string) =>
