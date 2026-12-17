@@ -25,6 +25,7 @@ import {
   useZones,
 } from "../hooks/useTournaments";
 import { ScheduleCalendar, type CalendarMatch } from "./ScheduleCalendar";
+import { PlanillaHeader } from "./PlanillaHeader";
 import { SetScoreInputs } from "./SetScoreInputs";
 import { emptySetRows, toSetPayload, type SetRow } from "../utils/setRows";
 
@@ -78,6 +79,7 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
   const [zoneSizesInput, setZoneSizesInput] = useState("");
   const [zoneFormatInput, setZoneFormatInput] = useState<TournamentZoneFormat>(tournament.zoneFormat ?? "round_robin");
   const [durationInput, setDurationInput] = useState(String(tournament.matchDurationMinutes ?? 90));
+  const [venueInput, setVenueInput] = useState(tournament.venue ?? "");
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [proposal, setProposal] = useState<ProposalSummary | null>(null);
   const [scores, setScores] = useState<Record<string, SetRow[]>>({});
@@ -125,7 +127,7 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
     const zoneCount = zoneCountInput.trim() === "" ? null : Number(zoneCountInput);
     const duration = Number(durationInput);
     updateTournament.mutate(
-      { id: tournamentId, data: { zoneCount, zoneFormat: zoneFormatInput, matchDurationMinutes: duration } },
+      { id: tournamentId, data: { zoneCount, zoneFormat: zoneFormatInput, matchDurationMinutes: duration, venue: venueInput } },
       {
         onSuccess: () => setFeedback({ tone: "success", text: "Formato guardado." }),
         onError: (error) => reportError(error, "No pudimos guardar el formato."),
@@ -202,7 +204,7 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
   };
 
   const saveFormatRow = (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
       <Select
         aria-label="Formato de zonas"
         label="Formato de zonas"
@@ -235,6 +237,13 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
         value={durationInput}
         onValueChange={setDurationInput}
       />
+      <Input
+        label="Sede"
+        value={venueInput}
+        onValueChange={setVenueInput}
+        maxLength={120}
+        description="Aparece en el encabezado de la planilla"
+      />
       <div className="flex items-end">
         <Button color="primary" variant="flat" onPress={saveFormat} isLoading={updateTournament.isPending}>
           Guardar formato
@@ -245,6 +254,7 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
 
   return (
     <section className="space-y-5">
+      <PlanillaHeader name={tournament.name} startDate={tournament.startDate} endDate={tournament.endDate} venue={tournament.venue} />
       <header>
         <h3 className="text-lg font-black">Zonas, llave y programación</h3>
         <p className="text-xs text-on-surface-variant">

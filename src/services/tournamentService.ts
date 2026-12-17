@@ -14,6 +14,7 @@ export interface Tournament {
   zoneCount?: number | null;
   zoneFormat?: TournamentZoneFormat;
   matchDurationMinutes?: number;
+  venue?: string;
   activatedAt?: string | null;
   createdAt?: string;
   updatedAt?: string;
@@ -30,6 +31,7 @@ export interface TournamentPayload {
   zoneCount?: number | null;
   zoneFormat?: TournamentZoneFormat;
   matchDurationMinutes?: number;
+  venue?: string;
 }
 
 export interface TournamentConflict {
