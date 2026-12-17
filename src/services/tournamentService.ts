@@ -57,6 +57,7 @@ export interface FormatOption {
   maxDays: number;
   totalMatches: number;
   fitsDays: boolean;
+  explanation: string[];
 }
 
 export interface FormatPlan {

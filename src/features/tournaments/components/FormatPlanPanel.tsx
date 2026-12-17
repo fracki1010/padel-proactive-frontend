@@ -27,6 +27,11 @@ const OptionRow = ({ option, recommended }: { option: FormatOption; recommended:
       {option.zoneSizes.length > 0 ? ` · zonas ${option.zoneSizes.join("-")}` : ""}
       {option.zoneSpread !== null ? ` · diferencia de ranking entre zonas ${option.zoneSpread}` : ""}
     </p>
+    <ul className="list-disc pl-5 text-xs">
+      {option.explanation.map((line) => (
+        <li key={line}>{line}</li>
+      ))}
+    </ul>
     <ol className="list-decimal pl-5 text-xs">
       {option.phases.map((phase) => (
         <li key={phase.name}>
