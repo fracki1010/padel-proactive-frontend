@@ -175,7 +175,7 @@ export const useTeams = (tournamentId: string, categoryId: string, enabled = tru
     retry: 1,
   });
 
-const useInvalidateTeams = (tournamentId: string, categoryId: string) => {
+export const useInvalidateTeams = (tournamentId: string, categoryId: string) => {
   const invalidateCategories = useInvalidateCategories(tournamentId);
   const queryClient = useQueryClient();
   return () => {

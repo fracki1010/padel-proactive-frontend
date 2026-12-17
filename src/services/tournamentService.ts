@@ -15,12 +15,25 @@ export interface Tournament {
   zoneFormat?: TournamentZoneFormat;
   matchDurationMinutes?: number;
   venue?: string;
+  pointsScale?: PointsScale;
   activatedAt?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }
 
 export type TournamentZoneFormat = "round_robin" | "rounds";
+
+export interface PointsScale {
+  zoneWin: number; earlyExit: number; quarterfinal: number; semifinal: number; finalist: number; champion: number;
+}
+
+export interface SeedProposalRow {
+  teamId: string;
+  name: string;
+  points: number;
+  currentSeed: number | null;
+  proposedSeed: number;
+}
 
 export interface TournamentPayload {
   name: string;
@@ -32,6 +45,7 @@ export interface TournamentPayload {
   zoneFormat?: TournamentZoneFormat;
   matchDurationMinutes?: number;
   venue?: string;
+  pointsScale?: PointsScale;
 }
 
 export interface TournamentConflict {
@@ -270,6 +284,12 @@ export const tournamentService = {
 
   getZones: async (tournamentId: string, categoryId: string): Promise<ZonePhase> =>
     unwrap(await api.get(`/tournaments/${tournamentId}/categories/${categoryId}/zones`)),
+
+  seedProposal: async (tournamentId: string, categoryId: string): Promise<{ rows: SeedProposalRow[] }> =>
+    unwrap(await api.get(`/tournaments/${tournamentId}/categories/${categoryId}/seeds/proposal`)),
+
+  applySeeds: async (tournamentId: string, categoryId: string, seeds: { teamId: string; seed: number }[]) =>
+    unwrap(await api.post(`/tournaments/${tournamentId}/categories/${categoryId}/seeds`, { seeds })),
 
   // Admin move: rebuilds the two zones round robin. Refused once they have played or scheduled matches.
   moveZoneTeam: async (tournamentId: string, categoryId: string, teamId: string, toZone: string) =>
