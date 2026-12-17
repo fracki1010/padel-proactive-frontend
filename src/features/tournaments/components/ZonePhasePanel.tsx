@@ -170,7 +170,10 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
 
     return (
       <li key={match._id} className="space-y-3 rounded-xl bg-default-100 p-3 text-sm">
-        <p className="text-xs font-bold text-foreground">{teamName(match.teamA)} vs {teamName(match.teamB)}</p>
+        <p className="text-xs font-bold text-foreground">
+          {match.number != null && <span className="mr-1 text-on-surface-variant">#{match.number}</span>}
+          {teamName(match.teamA)} vs {teamName(match.teamB)}
+        </p>
 
         {match.status === "played" ? (
           <p className="text-xs text-on-surface-variant">Resultado: {match.setsA} - {match.setsB} sets</p>

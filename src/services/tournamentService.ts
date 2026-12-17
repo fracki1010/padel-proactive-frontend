@@ -86,6 +86,8 @@ export interface MatchResultPayload { sets?: SetScore[]; scoreA?: number; scoreB
 export interface TournamentMatch {
   _id: string;
   round: number;
+  // Planilla number inside the category; null on matches created before numbering.
+  number?: number | null;
   position: number;
   teamA: string | null;
   teamB: string | null;
@@ -335,6 +337,7 @@ export interface ZoneMatchRow {
   setsA: number | null;
   setsB: number | null;
   sets?: SetScore[];
+  number?: number | null;
   scheduleStatus: "unscheduled" | "proposed" | "confirmed" | "pending";
   date: string | null;
   startTime: string | null;

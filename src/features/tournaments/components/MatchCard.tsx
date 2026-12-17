@@ -49,7 +49,7 @@ export const MatchCard = ({
   return (
     <article className="rounded-lg border border-black/5 dark:border-white/5 bg-dark-200 p-3 space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">#{match.position + 1}</span>
+        <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">#{match.number ?? match.position + 1}</span>
         <Chip size="sm" variant="flat" color={status.color} className="font-bold">{status.label}</Chip>
       </div>
       <div className="space-y-1">
