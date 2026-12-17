@@ -207,11 +207,12 @@ export const useTeamAvailability = (tournamentId: string, categoryId: string, te
   });
 
 export const useSaveTeamAvailability = (tournamentId: string, categoryId: string, teamId: string) => {
-  const queryClient = useQueryClient();
+  // The pair list carries each team's availability status, so refresh the list too.
+  const invalidate = useInvalidateTeams(tournamentId, categoryId);
   return useMutation({
     mutationFn: ({ player, days }: { player: 1 | 2; days: TeamAvailabilityDay[] }) =>
       tournamentService.saveTeamAvailability(tournamentId, categoryId, teamId, player, days),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [...tournamentKeys.teams(tournamentId, categoryId), teamId, "availability"] }),
+    onSuccess: () => invalidate(),
   });
 };
 
