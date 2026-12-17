@@ -253,6 +253,10 @@ export const useGenerateBracket = (tournamentId: string, categoryId: string) =>
   useBracketMutation<void, GenerateBracketResponse>(tournamentId, categoryId, () =>
     tournamentService.generateBracket(tournamentId, categoryId));
 
+export const useDeleteBracket = (tournamentId: string, categoryId: string) =>
+  useBracketMutation<void, { _id: string }>(tournamentId, categoryId, () =>
+    tournamentService.deleteBracket(tournamentId, categoryId));
+
 export const useRecordResult = (tournamentId: string, categoryId: string) =>
   useBracketMutation<{ matchId: string; scoreA: number; scoreB: number }, MatchResultResponse>(
     tournamentId, categoryId,

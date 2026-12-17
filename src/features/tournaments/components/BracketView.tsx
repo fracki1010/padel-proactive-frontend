@@ -1,5 +1,5 @@
 import { addToast, Button, Chip, Spinner } from "@heroui/react";
-import { RefreshCw, Trophy } from "lucide-react";
+import { RefreshCw, Trash2, Trophy } from "lucide-react";
 import { useState } from "react";
 
 import { useConfirm } from "../../../hooks/useConfirm";
@@ -8,7 +8,7 @@ import { getErrorMessage } from "../../../services/apiError";
 import type {
   Tournament, TournamentBracket, TournamentCategory, TournamentTeam,
 } from "../../../services/tournamentService";
-import { useBracket, useGenerateBracket } from "../hooks/useTournaments";
+import { useBracket, useDeleteBracket, useGenerateBracket } from "../hooks/useTournaments";
 import { courtName, flattenMatches, slotLabel } from "../utils/bracket";
 import { MatchActionsNotice } from "./MatchActionsNotice";
 import { MatchCard } from "./MatchCard";
@@ -41,6 +41,7 @@ export const BracketView = ({ tournamentId, tournament, category, teams }: Brack
   const confirm = useConfirm();
   const { data: bracket, isLoading, isError } = useBracket(tournamentId, category._id);
   const generateBracket = useGenerateBracket(tournamentId, category._id);
+  const deleteBracket = useDeleteBracket(tournamentId, category._id);
   const { data: courtsData } = useCourts();
   const { data: slotsData } = useSlots();
   const [drawSeed, setDrawSeed] = useState<number | null>(null);
@@ -54,6 +55,21 @@ export const BracketView = ({ tournamentId, tournament, category, teams }: Brack
   const resolveCourtName = (id: string) => courtName(courts, id);
   const resolveSlotLabel = (id: string) => slotLabel(slots, id);
   const canGenerate = tournament.status === "in_progress" && registeredTeams.length > 0;
+
+  const handleDeleteBracket = async () => {
+    const confirmed = await confirm(
+      "¿Borrar la llave? Se eliminan sus partidos. Las parejas, horarios y zonas no cambian. Si hay partidos jugados, la operación se rechaza.",
+      { title: "Borrar llave", variant: "danger", confirmText: "Borrar" },
+    );
+    if (!confirmed) return;
+    try {
+      await deleteBracket.mutateAsync();
+      setDrawSeed(null);
+      addToast({ title: "Llave borrada", color: "success" });
+    } catch (error) {
+      addToast({ title: getErrorMessage(error, "No se pudo borrar la llave"), color: "danger" });
+    }
+  };
 
   const handleGenerate = async () => {
     if (bracket?.bracketSize != null) {
@@ -80,10 +96,18 @@ export const BracketView = ({ tournamentId, tournament, category, teams }: Brack
           {drawSeed != null && <Chip size="sm" variant="flat" color="default" className="font-bold">Semilla {drawSeed}</Chip>}
           {category.bracketSize != null && <Chip size="sm" variant="flat" color="primary" className="font-bold">Llave {category.bracketSize}</Chip>}
         </div>
-        <Button color="primary" size="sm" startContent={<RefreshCw size={16} />} onPress={handleGenerate}
-          isLoading={generateBracket.isPending} isDisabled={!canGenerate} className="rounded-md font-black">
-          {bracket?.bracketSize != null ? "Regenerar llave" : "Generar llave"}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {category.bracketSize != null && (
+            <Button color="danger" variant="flat" size="sm" startContent={<Trash2 size={16} />} onPress={handleDeleteBracket}
+              isLoading={deleteBracket.isPending} className="rounded-md font-black">
+              Borrar llave
+            </Button>
+          )}
+          <Button color="primary" size="sm" startContent={<RefreshCw size={16} />} onPress={handleGenerate}
+            isLoading={generateBracket.isPending} isDisabled={!canGenerate} className="rounded-md font-black">
+            {bracket?.bracketSize != null ? "Regenerar llave" : "Generar llave"}
+          </Button>
+        </div>
       </div>
 
       <MatchActionsNotice

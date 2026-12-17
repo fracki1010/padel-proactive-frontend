@@ -230,6 +230,9 @@ export const tournamentService = {
   generateBracket: async (tournamentId: string, categoryId: string): Promise<GenerateBracketResponse> =>
     unwrap(await api.post(`/tournaments/${tournamentId}/categories/${categoryId}/bracket`, {})),
 
+  deleteBracket: async (tournamentId: string, categoryId: string): Promise<{ _id: string }> =>
+    unwrap(await api.delete(`/tournaments/${tournamentId}/categories/${categoryId}/bracket`)),
+
   recordResult: async (
     tournamentId: string, categoryId: string, matchId: string, scoreA: number, scoreB: number,
   ): Promise<MatchResultResponse> =>
