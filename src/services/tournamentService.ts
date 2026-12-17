@@ -241,6 +241,12 @@ export const tournamentService = {
   generateBracket: async (tournamentId: string, categoryId: string): Promise<GenerateBracketResponse> =>
     unwrap(await api.post(`/tournaments/${tournamentId}/categories/${categoryId}/bracket`, {})),
 
+  // Admin swap of two first-round slots (match id + side A/B). Refused once a match is played.
+  swapBracketSlots: async (
+    tournamentId: string, categoryId: string,
+    first: { matchId: string; slot: "A" | "B" }, second: { matchId: string; slot: "A" | "B" },
+  ) => unwrap(await api.post(`/tournaments/${tournamentId}/categories/${categoryId}/bracket/swap`, { first, second })),
+
   deleteBracket: async (tournamentId: string, categoryId: string): Promise<{ _id: string }> =>
     unwrap(await api.delete(`/tournaments/${tournamentId}/categories/${categoryId}/bracket`)),
 
@@ -264,6 +270,10 @@ export const tournamentService = {
 
   getZones: async (tournamentId: string, categoryId: string): Promise<ZonePhase> =>
     unwrap(await api.get(`/tournaments/${tournamentId}/categories/${categoryId}/zones`)),
+
+  // Admin move: rebuilds the two zones round robin. Refused once they have played or scheduled matches.
+  moveZoneTeam: async (tournamentId: string, categoryId: string, teamId: string, toZone: string) =>
+    unwrap(await api.post(`/tournaments/${tournamentId}/categories/${categoryId}/zones/move`, { teamId, toZone })),
 
   // zoneSizes is optional; omitted, the server puts the extra teams in the last zones.
   generateZones: async (tournamentId: string, categoryId: string, zoneSizes?: number[]) =>

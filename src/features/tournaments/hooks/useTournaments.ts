@@ -255,6 +255,13 @@ export const useGenerateBracket = (tournamentId: string, categoryId: string) =>
   useBracketMutation<void, GenerateBracketResponse>(tournamentId, categoryId, () =>
     tournamentService.generateBracket(tournamentId, categoryId));
 
+export const useSwapBracketSlots = (tournamentId: string, categoryId: string) =>
+  useBracketMutation<
+    { first: { matchId: string; slot: "A" | "B" }; second: { matchId: string; slot: "A" | "B" } },
+    unknown
+  >(tournamentId, categoryId, ({ first, second }) =>
+    tournamentService.swapBracketSlots(tournamentId, categoryId, first, second));
+
 export const useDeleteBracket = (tournamentId: string, categoryId: string) =>
   useBracketMutation<void, { _id: string }>(tournamentId, categoryId, () =>
     tournamentService.deleteBracket(tournamentId, categoryId));
@@ -306,6 +313,11 @@ const useZoneMutation = <T, R,>(
     },
   });
 };
+
+export const useMoveZoneTeam = (tournamentId: string, categoryId: string) =>
+  useZoneMutation<{ teamId: string; toZone: string }, unknown>(tournamentId, categoryId, ({ teamId, toZone }) =>
+    tournamentService.moveZoneTeam(tournamentId, categoryId, teamId, toZone),
+  );
 
 export const useGenerateZones = (tournamentId: string, categoryId: string) =>
   useZoneMutation<number[] | undefined, unknown>(tournamentId, categoryId, (zoneSizes) =>

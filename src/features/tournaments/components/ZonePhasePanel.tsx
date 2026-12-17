@@ -17,6 +17,7 @@ import {
   useConfirmScheduledMatch,
   useGeneratePlayoff,
   useGenerateZones,
+  useMoveZoneTeam,
   usePickScheduledMatch,
   useProposeSchedule,
   useRecordZoneResult,
@@ -85,6 +86,9 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
   const [scores, setScores] = useState<Record<string, SetRow[]>>({});
   const [picking, setPicking] = useState<{ kind: ScheduleKind; matchId: string } | null>(null);
   const [pickForm, setPickForm] = useState({ date: tournament.startDate.slice(0, 10), startTime: "18:00", court: "" });
+  const [moveTeam, setMoveTeam] = useState("");
+  const [moveTarget, setMoveTarget] = useState("");
+  const moveZone = useMoveZoneTeam(tournamentId, categoryId);
 
   const data: ZonePhase | undefined = zonesQuery.data;
   const zones = data?.zones ?? [];
@@ -287,6 +291,60 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
         </div>
       )}
 
+      {zones.length > 0 && (
+        <div className="space-y-2 rounded-xl bg-default-100 p-3">
+          <p className="text-sm font-bold">Mover pareja a otra zona</p>
+          <p className="text-xs text-on-surface-variant">
+            Solo si las dos zonas no tienen partidos jugados ni programados, y antes de armar la llave.
+          </p>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <Select
+              aria-label="Pareja a mover"
+              label="Pareja"
+              selectedKeys={moveTeam ? [moveTeam] : []}
+              onSelectionChange={(keys) => {
+                const [key] = Array.from(keys);
+                setMoveTeam(key ? String(key) : "");
+              }}
+            >
+              {zones.flatMap((zone) =>
+                zone.standings.map((row) => (
+                  <SelectItem key={row.teamId}>{`${row.teamName} (zona ${zone.name})`}</SelectItem>
+                )),
+              )}
+            </Select>
+            <Select
+              aria-label="Zona de destino"
+              label="Zona destino"
+              selectedKeys={moveTarget ? [moveTarget] : []}
+              onSelectionChange={(keys) => {
+                const [key] = Array.from(keys);
+                setMoveTarget(key ? String(key) : "");
+              }}
+            >
+              {zones.map((zone) => (
+                <SelectItem key={zone.name}>{`Zona ${zone.name}`}</SelectItem>
+              ))}
+            </Select>
+            <Button
+              color="primary"
+              variant="flat"
+              isDisabled={!moveTeam || !moveTarget}
+              isLoading={moveZone.isPending}
+              onPress={() => moveZone.mutate({ teamId: moveTeam, toZone: moveTarget }, {
+                onSuccess: () => {
+                  setFeedback({ tone: "success", text: "Pareja movida." });
+                  setMoveTeam("");
+                  setMoveTarget("");
+                },
+                onError: (error) => reportError(error, "No pudimos mover la pareja."),
+              })}
+            >
+              Mover
+            </Button>
+          </div>
+        </div>
+      )}
       {zones.length > 0 && (
         <ScheduleCalendar
           days={listDays(tournament.startDate, tournament.endDate)}

@@ -1,4 +1,4 @@
-import { addToast, Button, Chip, Spinner } from "@heroui/react";
+import { addToast, Button, Chip, Select, SelectItem, Spinner } from "@heroui/react";
 import { RefreshCw, Trash2, Trophy } from "lucide-react";
 import { useState } from "react";
 
@@ -8,7 +8,7 @@ import { getErrorMessage } from "../../../services/apiError";
 import type {
   Tournament, TournamentBracket, TournamentCategory, TournamentTeam,
 } from "../../../services/tournamentService";
-import { useBracket, useDeleteBracket, useGenerateBracket } from "../hooks/useTournaments";
+import { useBracket, useDeleteBracket, useGenerateBracket, useSwapBracketSlots } from "../hooks/useTournaments";
 import { courtName, flattenMatches, slotLabel } from "../utils/bracket";
 import { MatchActionsNotice } from "./MatchActionsNotice";
 import { MatchCard } from "./MatchCard";
@@ -42,6 +42,9 @@ export const BracketView = ({ tournamentId, tournament, category, teams }: Brack
   const { data: bracket, isLoading, isError } = useBracket(tournamentId, category._id);
   const generateBracket = useGenerateBracket(tournamentId, category._id);
   const deleteBracket = useDeleteBracket(tournamentId, category._id);
+  const swapSlots = useSwapBracketSlots(tournamentId, category._id);
+  const [swapFirst, setSwapFirst] = useState("");
+  const [swapSecond, setSwapSecond] = useState("");
   const { data: courtsData } = useCourts();
   const { data: slotsData } = useSlots();
   const [drawSeed, setDrawSeed] = useState<number | null>(null);
@@ -88,6 +91,16 @@ export const BracketView = ({ tournamentId, tournament, category, teams }: Brack
     }
   };
 
+  const nameOfTeam = (id: string | null) => (id ? teams.find((team) => team._id === id)?.name ?? "Por definir" : "Por definir");
+  const firstRoundSlots = (bracket?.rounds ?? [])
+    .filter((round) => round.round === 1)
+    .flatMap((round) => round.matches)
+    .filter((match) => match.status !== "played" && match.status !== "bye")
+    .flatMap((match) => [
+      { key: `${match._id}|A`, label: `#${match.number ?? match.position + 1} lado A: ${nameOfTeam(match.teamA)}` },
+      { key: `${match._id}|B`, label: `#${match.number ?? match.position + 1} lado B: ${nameOfTeam(match.teamB)}` },
+    ]);
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -114,6 +127,38 @@ export const BracketView = ({ tournamentId, tournament, category, teams }: Brack
         bracketStale={category.bracketStale}
         tournamentStatus={tournament.status}
       />
+
+      {firstRoundSlots.length > 1 && (
+        <div className="space-y-2 rounded-xl bg-default-100 p-3">
+          <p className="text-sm font-bold">Intercambiar parejas de la primera ronda</p>
+          <p className="text-xs text-on-surface-variant">Solo partidos sin resultado. Elegí dos lugares y se intercambian.</p>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_auto]">
+            <Select aria-label="Primer lugar" label="Primer lugar" selectedKeys={swapFirst ? [swapFirst] : []}
+              onSelectionChange={(keys) => { const [key] = Array.from(keys); setSwapFirst(key ? String(key) : ""); }}>
+              {firstRoundSlots.map((slot) => <SelectItem key={slot.key}>{slot.label}</SelectItem>)}
+            </Select>
+            <Select aria-label="Segundo lugar" label="Segundo lugar" selectedKeys={swapSecond ? [swapSecond] : []}
+              onSelectionChange={(keys) => { const [key] = Array.from(keys); setSwapSecond(key ? String(key) : ""); }}>
+              {firstRoundSlots.map((slot) => <SelectItem key={slot.key}>{slot.label}</SelectItem>)}
+            </Select>
+            <Button color="primary" variant="flat" isDisabled={!swapFirst || !swapSecond || swapFirst === swapSecond}
+              isLoading={swapSlots.isPending}
+              onPress={() => {
+                const [matchA, slotA] = swapFirst.split("|");
+                const [matchB, slotB] = swapSecond.split("|");
+                swapSlots.mutate(
+                  { first: { matchId: matchA, slot: slotA as "A" | "B" }, second: { matchId: matchB, slot: slotB as "A" | "B" } },
+                  {
+                    onSuccess: () => { setSwapFirst(""); setSwapSecond(""); addToast({ title: "Parejas intercambiadas", color: "success" }); },
+                    onError: (error) => addToast({ title: getErrorMessage(error, "No pudimos intercambiar las parejas."), color: "danger" }),
+                  },
+                );
+              }}>
+              Intercambiar
+            </Button>
+          </div>
+        </div>
+      )}
 
       {championId && (
         <div className="flex items-center gap-3 rounded-lg border border-success/40 bg-success/10 p-4">
