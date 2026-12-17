@@ -381,10 +381,26 @@ export interface PickScheduledResponse {
   warning: string | null;
 }
 
+export interface ProposedScheduleRow {
+  kind: ScheduleKind;
+  matchId: string;
+  category: string;
+  teamA: string;
+  teamB: string;
+  status: "proposed" | "pending";
+  date: string | null;
+  start: string | null;
+  end: string | null;
+  court: string | null;
+  courtName: string;
+  reason: string | null;
+}
+
 export interface ProposalSummary {
   proposed: number;
   unverified: number;
   pending: { kind: ScheduleKind; matchId: string; reason: string }[];
+  schedule: ProposedScheduleRow[];
 }
 
 export interface ZoneStandingRow {

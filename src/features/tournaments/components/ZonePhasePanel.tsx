@@ -28,6 +28,7 @@ import {
 import { ScheduleCalendar, type CalendarMatch } from "./ScheduleCalendar";
 import { CircuitPanel } from "./CircuitPanel";
 import { FormatPlanPanel } from "./FormatPlanPanel";
+import { ProposalSchedule } from "./ProposalSchedule";
 import { PlanillaHeader } from "./PlanillaHeader";
 import { SetScoreInputs } from "./SetScoreInputs";
 import { emptySetRows, toSetPayload, type SetRow } from "../utils/setRows";
@@ -273,6 +274,7 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
       {saveFormatRow}
 
       {feedback && <p role="status" className={`text-sm font-semibold ${feedbackClass(feedback.tone)}`}>{feedback.text}</p>}
+      {proposal && proposal.schedule.length > 0 && <ProposalSchedule rows={proposal.schedule} />}
 
       {zonesQuery.isLoading && <p className="text-sm text-on-surface-variant">Cargando zonas…</p>}
 
