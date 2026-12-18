@@ -29,6 +29,7 @@ import { ScheduleCalendar, type CalendarMatch } from "./ScheduleCalendar";
 import { CircuitPanel } from "./CircuitPanel";
 import { FormatPlanPanel } from "./FormatPlanPanel";
 import { ProposalSchedule } from "./ProposalSchedule";
+import { FormDrawer } from "./FormDrawer";
 import { PlanillaHeader } from "./PlanillaHeader";
 import { SetScoreInputs } from "./SetScoreInputs";
 import { emptySetRows, toSetPayload, type SetRow } from "../utils/setRows";
@@ -195,15 +196,17 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
           <p className="text-xs text-on-surface-variant">Resultado: {match.setsA} - {match.setsB} sets</p>
         ) : (
           <div className="space-y-2">
-            <SetScoreInputs
-              rows={rows} onChange={(next) => setScores({ ...scores, [match._id]: next })}
-              labelA={teamName(match.teamA)} labelB={teamName(match.teamB)}
-            />
-            <div className="flex justify-end">
-              <Button color="primary" variant="flat" onPress={() => saveResult(match)} isDisabled={rows[0].a === "" && rows[0].b === ""}>
-                Guardar
-              </Button>
-            </div>
+            <FormDrawer triggerLabel="Cargar resultado" title={`${teamName(match.teamA)} vs ${teamName(match.teamB)}`}>
+              <SetScoreInputs
+                rows={rows} onChange={(next) => setScores({ ...scores, [match._id]: next })}
+                labelA={teamName(match.teamA)} labelB={teamName(match.teamB)}
+              />
+              <div className="flex justify-end">
+                <Button color="primary" variant="flat" onPress={() => saveResult(match)} isDisabled={rows[0].a === "" && rows[0].b === ""}>
+                  Guardar
+                </Button>
+              </div>
+            </FormDrawer>
           </div>
         )}
       </li>
@@ -262,16 +265,21 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
   return (
     <section className="space-y-5">
       <PlanillaHeader name={tournament.name} startDate={tournament.startDate} endDate={tournament.endDate} venue={tournament.venue} />
-      <CircuitPanel tournamentId={tournamentId} tournament={tournament} categoryId={categoryId} />
-      <FormatPlanPanel tournamentId={tournamentId} categoryId={categoryId} />
+      <div className="flex flex-wrap gap-2">
+        <FormDrawer triggerLabel="Formato y sede" title="Formato del torneo">{saveFormatRow}</FormDrawer>
+        <FormDrawer triggerLabel="Puntos y semillas" title="Puntos del circuito y semillas">
+          <CircuitPanel tournamentId={tournamentId} tournament={tournament} categoryId={categoryId} />
+        </FormDrawer>
+        <FormDrawer triggerLabel="Formatos recomendados" title="Formato recomendado">
+          <FormatPlanPanel tournamentId={tournamentId} categoryId={categoryId} />
+        </FormDrawer>
+      </div>
       <header>
         <h3 className="text-lg font-black">Zonas, llave y programación</h3>
         <p className="text-xs text-on-surface-variant">
           El sistema propone día, hora y cancha según la disponibilidad de cada pareja. Vos confirmás cada horario.
         </p>
       </header>
-
-      {saveFormatRow}
 
       {feedback && <p role="status" className={`text-sm font-semibold ${feedbackClass(feedback.tone)}`}>{feedback.text}</p>}
       {proposal && proposal.schedule.length > 0 && <ProposalSchedule rows={proposal.schedule} />}
@@ -281,24 +289,27 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
       {!zonesQuery.isLoading && zones.length === 0 && (
         <div className="flex flex-wrap items-center gap-3">
           <p className="text-sm text-on-surface-variant">Todavía no hay zonas armadas para esta categoría.</p>
-          <Input
-            label="Tamaños de zona (opcional)"
-            value={zoneSizesInput}
-            onValueChange={setZoneSizesInput}
-            placeholder="Ej: 3,3,4,4"
-            description="Vacío = las últimas zonas llevan una pareja más. Solo formato round-robin."
-          />
-          <Button color="primary" onPress={() => generateZones.mutate(parseZoneSizes(zoneSizesInput), {
-            onSuccess: () => setFeedback({ tone: "success", text: "Zonas armadas." }),
-            onError: (error) => reportError(error, "No pudimos armar las zonas."),
-          })} isDisabled={!tournament.zoneCount}>
-            Armar zonas
-          </Button>
+          <FormDrawer triggerLabel="Configurar zonas" title="Armar zonas">
+            <Input
+              label="Tamaños de zona (opcional)"
+              value={zoneSizesInput}
+              onValueChange={setZoneSizesInput}
+              placeholder="Ej: 3,3,4,4"
+              description="Vacío = las últimas zonas llevan una pareja más. Solo formato round-robin."
+            />
+            <Button color="primary" onPress={() => generateZones.mutate(parseZoneSizes(zoneSizesInput), {
+              onSuccess: () => setFeedback({ tone: "success", text: "Zonas armadas." }),
+              onError: (error) => reportError(error, "No pudimos armar las zonas."),
+            })} isDisabled={!tournament.zoneCount}>
+              Armar zonas
+            </Button>
+          </FormDrawer>
         </div>
       )}
 
       {zones.length > 0 && (
-        <div className="space-y-2 rounded-xl bg-default-100 p-3">
+        <FormDrawer triggerLabel="Mover parejas" title="Mover pareja a otra zona">
+          <div className="space-y-2 rounded-xl bg-default-100 p-3">
           <p className="text-sm font-bold">Mover pareja a otra zona</p>
           <p className="text-xs text-on-surface-variant">
             Solo si las dos zonas no tienen partidos jugados ni programados, y antes de armar la llave.
@@ -349,7 +360,8 @@ export const ZonePhasePanel = ({ tournament, categoryId, courts }: ZonePhasePane
               Mover
             </Button>
           </div>
-        </div>
+          </div>
+        </FormDrawer>
       )}
       {zones.length > 0 && (
         <ScheduleCalendar

@@ -12,6 +12,7 @@ import { useBracket, useDeleteBracket, useGenerateBracket, useSwapBracketSlots }
 import { courtName, flattenMatches, slotLabel } from "../utils/bracket";
 import { MatchActionsNotice } from "./MatchActionsNotice";
 import { MatchCard } from "./MatchCard";
+import { FormDrawer } from "./FormDrawer";
 
 type BracketViewProps = {
   tournamentId: string;
@@ -129,7 +130,8 @@ export const BracketView = ({ tournamentId, tournament, category, teams }: Brack
       />
 
       {firstRoundSlots.length > 1 && (
-        <div className="space-y-2 rounded-xl bg-default-100 p-3">
+        <FormDrawer triggerLabel="Intercambiar parejas" title="Intercambiar parejas de la primera ronda">
+        <div className="space-y-2">
           <p className="text-sm font-bold">Intercambiar parejas de la primera ronda</p>
           <p className="text-xs text-on-surface-variant">Solo partidos sin resultado. Elegí dos lugares y se intercambian.</p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_auto]">
@@ -158,6 +160,7 @@ export const BracketView = ({ tournamentId, tournament, category, teams }: Brack
             </Button>
           </div>
         </div>
+        </FormDrawer>
       )}
 
       {championId && (
